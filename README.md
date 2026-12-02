@@ -114,9 +114,16 @@ Score_yt = w1·수요 + w2·아웃라이어 + w3·신선도 − w4·경쟁도
 4. Claude는 소리를 듣지 못한다. 무음과 클리핑은 수치로만 확인하고, 발음은 사람이 듣는다.
 5. `data/sample/`은 지어낸 연습용 데이터다. 실제 수치가 아니다.
 
-## 9. 참고
+## 9. n8n 워크플로 (Human-in-the-Loop)
+
+`yt_pipeline` 코드는 그대로 두고, 단계 순서 강제와 사람 승인 3곳(기획안·렌더·업로드)만
+n8n 워크플로로 옮긴 버전이 [n8n/pipeline.json](n8n/pipeline.json)에 있다. 가져오는 법과
+승인/거부가 동작하는 원리는 [n8n/README.md](n8n/README.md)에 있다.
+
+## 10. 참고
 
 1. 세미나 3회차 「ClaudeCode 기반 영상 편집 및 최종 검수」: AGENTS.md와 SKILL.md 구조, 자막(text)과 읽기 문장(say) 분리, 완료 보고 3분할
 2. `bilibili-supervisor-agent`: 단계 구성, 코드 규칙 검사와 LLM 검토, 예측 표현 차단, 계약 모양
 3. 영상 편집 파이프라인 슬라이드: edit.json, 720p 프리뷰, qa-reviewer
 4. 지도교수 피드백(2026-11-19 Figma 코멘트): 이미지 생성 도구를 에이전트에 포함, DB 설계, 점수 기준 설명, 에이전트 구조도와 도구 목록, 상업 이용 요금제
+5. 지도교수 피드백(2026-11-26 Figma 코멘트): Human-in-the-Loop 에이전트 추가, 영상 생성 에이전트 추가 → Figma 상세 구조도(4-8, 4-9)와 이 n8n 워크플로로 반영

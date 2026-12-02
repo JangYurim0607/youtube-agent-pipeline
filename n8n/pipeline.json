@@ -1,0 +1,895 @@
+{
+  "name": "유튜브 쇼츠 에이전트 파이프라인 (Human-in-the-Loop 3단계)",
+  "nodes": [
+    {
+      "id": "dc1b9612-5afe-4c27-b9b6-d2c27d82f049",
+      "name": "파이프라인 시작",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "0fa5d57f-4743-4837-acf5-72a8ff165ed5",
+      "name": "1 수집 (collect)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline collect --source api"
+      }
+    },
+    {
+      "id": "79154112-93d5-4036-b68b-a0bdb2ed3a79",
+      "name": "2~4a 정규화·점수화·근거 (normalize/score/analyze)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline normalize && python -m yt_pipeline score && python -m yt_pipeline analyze"
+      }
+    },
+    {
+      "id": "705c3d7e-49a3-4454-96cb-6c70762751dd",
+      "name": "4b 분석 (trend-analyst · Claude)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && claude -p \"trend-analyst 서브에이전트로 04_analysis.json을 작성해\""
+      }
+    },
+    {
+      "id": "1dc353c8-42a6-48f1-a780-52a10fcc2af4",
+      "name": "5 기획안 (plan-writer · Claude)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        0
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && claude -p \"plan-writer 서브에이전트로 05_plan.json을 작성해\""
+      }
+    },
+    {
+      "id": "f327bbd0-483a-44ee-8a10-2c60a3591923",
+      "name": "6 검증 (validate)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        0
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline validate"
+      }
+    },
+    {
+      "id": "df16b05b-033c-449d-87c2-1b1812486a6f",
+      "name": "검증 통과?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "974f6059-22b1-4776-96fc-6738915ec6a5",
+              "leftValue": "={{$json.stdout}}",
+              "rightValue": "validated",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "853b2a76-c001-4a18-a514-94a50fcb4263",
+      "name": "HITL-1 안내문 작성",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        0
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "548858e3-92e9-4c19-a861-55e52bd42305",
+              "name": "title",
+              "value": "기획안 승인 요청",
+              "type": "string"
+            },
+            {
+              "id": "9b3f3b66-545f-4764-a796-a0b0280ab62c",
+              "name": "body",
+              "value": "=검증을 통과한 05_plan.json이 있습니다. 어떤 기획안으로 영상을 만들지 사람이 골라야 합니다.",
+              "type": "string"
+            },
+            {
+              "id": "1c00c00b-e5e1-4448-aabc-263aaff841ca",
+              "name": "approve_url",
+              "value": "={{$execution.resumeUrl}}?decision=approve",
+              "type": "string"
+            },
+            {
+              "id": "9b145b70-9161-4e30-9662-1fb76b6475e8",
+              "name": "reject_url",
+              "value": "={{$execution.resumeUrl}}?decision=reject",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "40cb7bad-e665-4d3b-8b7e-f6dd460f6d73",
+      "name": "HITL-1 메일·슬랙 발송",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "70d079eb-0b6c-4992-af91-e3ac391bf9f4",
+      "name": "HITL-1: 기획안 승인 대기",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        2340,
+        0
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "options": {
+          "webhookSuffix": "plan-approval"
+        }
+      },
+      "webhookId": "33352356-1e69-47a0-8357-80adb2f939fb"
+    },
+    {
+      "id": "1b5be9f4-0da6-491b-bcae-9f55b7eeb11f",
+      "name": "HITL-1 승인?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "25308c62-e77f-4cde-bcd8-10364af7af56",
+              "leftValue": "={{$json.query && $json.query.decision}}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "d48c6c0d-dfe2-417a-aaa7-6281551a45c4",
+      "name": "7-1 대본 (script-writer · Claude)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        0,
+        260
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && claude -p \"script-writer 서브에이전트로 07_video/script.json을 작성해\""
+      }
+    },
+    {
+      "id": "0099fba2-27de-4074-9e10-eb6ce726ef1a",
+      "name": "7-2 타이밍·썸네일·검사 (timing/thumbnail/check)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        260,
+        260
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline video timing && python -m yt_pipeline thumbnail && python -m yt_pipeline video check"
+      }
+    },
+    {
+      "id": "aa7614e5-f236-46a2-b2e4-917a38d7381e",
+      "name": "7-3 렌더 명령 미리보기 (--plan-only)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        520,
+        260
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline video render --plan-only"
+      }
+    },
+    {
+      "id": "da9f4e1c-576d-4de9-a6a0-f552540da385",
+      "name": "HITL-2 안내문 작성",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        780,
+        260
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "85ab95c7-e226-4df3-9d3e-a102d6ab0522",
+              "name": "title",
+              "value": "렌더 승인 요청 (프리뷰 → 최종)",
+              "type": "string"
+            },
+            {
+              "id": "c955369c-5b00-4d4c-b7f4-2f77b0edfd11",
+              "name": "body",
+              "value": "=컷 리듬·타이밍·색·음악의 최종 판단은 사람 몫입니다. ffmpeg 명령을 확인하고 승인해 주세요.",
+              "type": "string"
+            },
+            {
+              "id": "fff82d40-cfaf-42d8-af48-47c107e9cf21",
+              "name": "approve_url",
+              "value": "={{$execution.resumeUrl}}?decision=approve",
+              "type": "string"
+            },
+            {
+              "id": "3345b662-68db-433f-b1b6-a4c2d650c582",
+              "name": "reject_url",
+              "value": "={{$execution.resumeUrl}}?decision=reject",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f9b37ef6-d2dc-4763-b889-198996f1bf69",
+      "name": "HITL-2 메일·슬랙 발송",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        260
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "efa3fc6b-bb00-4b3d-a729-5f57e7bb2921",
+      "name": "HITL-2: 렌더 승인 대기",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        260
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "options": {
+          "webhookSuffix": "render-approval"
+        }
+      },
+      "webhookId": "f8597a24-e527-43c9-83c9-5cad3d053ece"
+    },
+    {
+      "id": "67491360-609a-4e15-bf5a-d4b76904f311",
+      "name": "HITL-2 승인?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "40650cdd-7e46-463a-b1d2-e02b37011329",
+              "leftValue": "={{$json.query && $json.query.decision}}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "4ee229fc-e88b-4c1e-bf56-56c790393f8d",
+      "name": "7-4 프리뷰 렌더 (720p)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        260
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline video render"
+      }
+    },
+    {
+      "id": "4408f748-dfef-44bc-938a-3a70f8f8beb5",
+      "name": "7-5 검수 (qa)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        260
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline qa --file $(ls -t ={{$json.workdir || '/path/to/youtube-agent-pipeline'}}/runs/*/07_video/output/*.qa.json | head -1)"
+      }
+    },
+    {
+      "id": "d0fd0c56-48a8-430c-a3ec-18b98a79aaa2",
+      "name": "QA PASS?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2340,
+        260
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "8bbe2c49-c4e1-4812-8cbf-c9d9b9d6b717",
+              "leftValue": "={{$json.stdout}}",
+              "rightValue": "PASS",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "74f62806-e7dc-482d-8ceb-fae50a414320",
+      "name": "7-6 최종 렌더 (--final)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        260
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline video render --final"
+      }
+    },
+    {
+      "id": "e26a318f-7f0b-46df-bff0-5bea84a454c1",
+      "name": "HITL-3 안내문 작성",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        0,
+        520
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7fb48c30-86cc-40fb-95c9-896b20297cfc",
+              "name": "title",
+              "value": "업로드 승인 요청",
+              "type": "string"
+            },
+            {
+              "id": "8f602ee1-c2df-46a3-8195-acac83219c37",
+              "name": "body",
+              "value": "=최종 mp4의 qa.json verdict=PASS, visual_review.passed=true 를 확인했습니다. 공개·게시 여부는 사람이 정합니다. 이 워크플로는 업로드를 대신 실행하지 않습니다.",
+              "type": "string"
+            },
+            {
+              "id": "d562b5d4-b12f-4eab-9f6c-253c11597767",
+              "name": "approve_url",
+              "value": "={{$execution.resumeUrl}}?decision=approve",
+              "type": "string"
+            },
+            {
+              "id": "d162bf82-4994-4c1a-8705-df1b90c23223",
+              "name": "reject_url",
+              "value": "={{$execution.resumeUrl}}?decision=reject",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "8f8589bf-fa71-4a75-8d24-8d01bde0ba1b",
+      "name": "HITL-3 메일·슬랙 발송",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        260,
+        520
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "3fa693bd-c635-4cfd-8bed-e7d1884067ca",
+      "name": "HITL-3: 업로드 승인 대기",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        520,
+        520
+      ],
+      "parameters": {
+        "resume": "webhook",
+        "options": {
+          "webhookSuffix": "upload-approval"
+        }
+      },
+      "webhookId": "0dec8d01-6316-40b3-816a-55e1771dd242"
+    },
+    {
+      "id": "7007ebcb-7f50-49b3-bf5b-2193b8d00aa5",
+      "name": "HITL-3 승인?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        780,
+        520
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "1714370c-7beb-40ef-85be-4cac82b0b479",
+              "leftValue": "={{$json.query && $json.query.decision}}",
+              "rightValue": "approve",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "56dcc402-e32f-40d2-84cd-a1cf1036d9bf",
+      "name": "사람이 직접 업로드",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        520
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "34c39ce9-f4dc-4897-84ef-5c489d556c75",
+      "name": "8 성과 기록 등록 (perf register)",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        520
+      ],
+      "parameters": {
+        "command": "cd ={{$json.workdir || '/path/to/youtube-agent-pipeline'}} && python -m yt_pipeline perf register --video-id {{$json.video_id}} --published-at {{{{$now}}}}"
+      }
+    },
+    {
+      "id": "979bc26b-062a-4d97-b3b0-a6de679c3aad",
+      "name": "업로드 보류",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        520
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "파이프라인 시작": {
+      "main": [
+        [
+          {
+            "node": "1 수집 (collect)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1 수집 (collect)": {
+      "main": [
+        [
+          {
+            "node": "2~4a 정규화·점수화·근거 (normalize/score/analyze)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2~4a 정규화·점수화·근거 (normalize/score/analyze)": {
+      "main": [
+        [
+          {
+            "node": "4b 분석 (trend-analyst · Claude)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4b 분석 (trend-analyst · Claude)": {
+      "main": [
+        [
+          {
+            "node": "5 기획안 (plan-writer · Claude)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5 기획안 (plan-writer · Claude)": {
+      "main": [
+        [
+          {
+            "node": "6 검증 (validate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6 검증 (validate)": {
+      "main": [
+        [
+          {
+            "node": "검증 통과?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "검증 통과?": {
+      "main": [
+        [
+          {
+            "node": "HITL-1 안내문 작성",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "5 기획안 (plan-writer · Claude)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-1 안내문 작성": {
+      "main": [
+        [
+          {
+            "node": "HITL-1 메일·슬랙 발송",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-1 메일·슬랙 발송": {
+      "main": [
+        [
+          {
+            "node": "HITL-1: 기획안 승인 대기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-1: 기획안 승인 대기": {
+      "main": [
+        [
+          {
+            "node": "HITL-1 승인?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-1 승인?": {
+      "main": [
+        [
+          {
+            "node": "7-1 대본 (script-writer · Claude)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "5 기획안 (plan-writer · Claude)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7-1 대본 (script-writer · Claude)": {
+      "main": [
+        [
+          {
+            "node": "7-2 타이밍·썸네일·검사 (timing/thumbnail/check)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7-2 타이밍·썸네일·검사 (timing/thumbnail/check)": {
+      "main": [
+        [
+          {
+            "node": "7-3 렌더 명령 미리보기 (--plan-only)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7-3 렌더 명령 미리보기 (--plan-only)": {
+      "main": [
+        [
+          {
+            "node": "HITL-2 안내문 작성",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-2 안내문 작성": {
+      "main": [
+        [
+          {
+            "node": "HITL-2 메일·슬랙 발송",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-2 메일·슬랙 발송": {
+      "main": [
+        [
+          {
+            "node": "HITL-2: 렌더 승인 대기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-2: 렌더 승인 대기": {
+      "main": [
+        [
+          {
+            "node": "HITL-2 승인?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-2 승인?": {
+      "main": [
+        [
+          {
+            "node": "7-4 프리뷰 렌더 (720p)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "7-3 렌더 명령 미리보기 (--plan-only)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7-4 프리뷰 렌더 (720p)": {
+      "main": [
+        [
+          {
+            "node": "7-5 검수 (qa)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7-5 검수 (qa)": {
+      "main": [
+        [
+          {
+            "node": "QA PASS?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA PASS?": {
+      "main": [
+        [
+          {
+            "node": "7-6 최종 렌더 (--final)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HITL-2 안내문 작성",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7-6 최종 렌더 (--final)": {
+      "main": [
+        [
+          {
+            "node": "HITL-3 안내문 작성",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-3 안내문 작성": {
+      "main": [
+        [
+          {
+            "node": "HITL-3 메일·슬랙 발송",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-3 메일·슬랙 발송": {
+      "main": [
+        [
+          {
+            "node": "HITL-3: 업로드 승인 대기",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-3: 업로드 승인 대기": {
+      "main": [
+        [
+          {
+            "node": "HITL-3 승인?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HITL-3 승인?": {
+      "main": [
+        [
+          {
+            "node": "사람이 직접 업로드",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "업로드 보류",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "사람이 직접 업로드": {
+      "main": [
+        [
+          {
+            "node": "8 성과 기록 등록 (perf register)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2dea2052-23d7-41ee-9dd2-413bc3d1ec46",
+  "meta": {
+    "instanceId": "youtube-agent-pipeline"
+  }
+}
