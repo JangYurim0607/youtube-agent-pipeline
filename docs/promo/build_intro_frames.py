@@ -21,10 +21,10 @@ GRAY = (160, 166, 180)
 OUT_DIR = os.path.join(os.path.dirname(__file__), "intro_frames")
 os.makedirs(OUT_DIR, exist_ok=True)
 
+# shot1·shot2는 더 이상 여기서 만들지 않는다 — 실제 로블록스 플레이 녹화 클립
+# (real_clips/shot1.mp4, shot2.mp4)을 쓴다. 자세한 내용은 intro_video_storyboard.md 참고.
 # (파일명, 배경색, 줄들: [(텍스트, 폰트경로, 크기, 색)], 보조 라인 유무)
 SHOTS = [
-    ("shot1", NAVY, [("오늘은 뭘 찍지?", FONT_PATH, 90, WHITE)]),
-    ("shot2", NAVY, [("매번 감으로 정하고 있지 않나요?", FONT_PATH, 70, WHITE)]),
     ("shot3", (10, 14, 24), [
         ("collect → score → analyze", FONT_PATH_REGULAR, 54, ACCENT),
         ("데이터로 소재를 찾고, 근거까지 보여줍니다", FONT_PATH, 60, WHITE),
