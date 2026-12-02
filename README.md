@@ -128,8 +128,9 @@ YouTube 에이전트 파이프라인과 별개로, 팀 창업 과제의 나머�
    실제 Studio 맵은 없고 로직만 있다. 자세한 내용은 그 폴더의 README 참고.
 2. **홍보 기획서 1장 (PDF)** — `docs/promo/promo_one_pager.pdf` (소스: `promo_one_pager.html`, wkhtmltopdf로 생성).
 3. **user test 계획** — `docs/user_test_plan.md`: 대상·시나리오·질문지·측정 지표.
-4. **인트로 영상 스토리보드** — `docs/intro_video_storyboard.md`: 샷 리스트. 실제 렌더는 푸티지가
-   모인 뒤 진행(아직 없음).
+4. **인트로 영상** — `docs/promo/intro_video.mp4` (30초, 1920×1080). 실제 게임 푸티지·라이선스
+   확인된 음악이 없어서 v1은 텍스트 모션 그래픽(무음)이다. 자세한 내용·다시 만드는 법·v2로
+   올리는 법은 `docs/intro_video_storyboard.md` 참고.
 5. **이미지 에셋 레포** — 아직 없음. 이미지 생성은 비용이 드는 API 호출이라(AGENTS.md 규칙 12)
    사람 승인 없이 실행하지 않았다. 무엇을 몇 장 만들지 정하면 바로 진행한다.
 

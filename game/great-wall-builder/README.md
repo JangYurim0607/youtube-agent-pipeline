@@ -47,4 +47,5 @@ src/
 
 - 실제 맵(지형·성벽 모델링)은 없다. 이 스크립트는 메커닉(로직)만 구현했다
 - `.rbxl`/`.rbxlx`로 내보낸 실제 Studio 파일은 없다 — Rojo로 직접 조립해야 한다
-- 인트로 영상에 쓸 만한 실제 게임 플레이 영상은 아직 없다 (`docs/intro_video_storyboard.md` 참고)
+- 인트로 영상(`docs/promo/intro_video.mp4`)은 이 게임의 실제 플레이 영상이 아니라 텍스트
+  모션 그래픽이다 — 실제 게임 플레이 푸티지가 생기면 그걸로 교체한다 (`docs/intro_video_storyboard.md`)
