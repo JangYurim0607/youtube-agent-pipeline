@@ -120,7 +120,20 @@ Score_yt = w1·수요 + w2·아웃라이어 + w3·신선도 − w4·경쟁도
 n8n 워크플로로 옮긴 버전이 [n8n/pipeline.json](n8n/pipeline.json)에 있다. 가져오는 법과
 승인/거부가 동작하는 원리는 [n8n/README.md](n8n/README.md)에 있다.
 
-## 10. 참고
+## 10. 팀 과제 결과물 (게임·이미지 에셋·인트로 영상·홍보 PDF·user test)
+
+YouTube 에이전트 파이프라인과 별개로, 팀 창업 과제의 나머지 결과물.
+
+1. **게임** — `game/great-wall-builder/`: 로블록스 "만리장성 만들기" 메커닉 Lua 소스 (Rojo 프로젝트).
+   실제 Studio 맵은 없고 로직만 있다. 자세한 내용은 그 폴더의 README 참고.
+2. **홍보 기획서 1장 (PDF)** — `docs/promo/promo_one_pager.pdf` (소스: `promo_one_pager.html`, wkhtmltopdf로 생성).
+3. **user test 계획** — `docs/user_test_plan.md`: 대상·시나리오·질문지·측정 지표.
+4. **인트로 영상 스토리보드** — `docs/intro_video_storyboard.md`: 샷 리스트. 실제 렌더는 푸티지가
+   모인 뒤 진행(아직 없음).
+5. **이미지 에셋 레포** — 아직 없음. 이미지 생성은 비용이 드는 API 호출이라(AGENTS.md 규칙 12)
+   사람 승인 없이 실행하지 않았다. 무엇을 몇 장 만들지 정하면 바로 진행한다.
+
+## 11. 참고
 
 1. 세미나 3회차 「ClaudeCode 기반 영상 편집 및 최종 검수」: AGENTS.md와 SKILL.md 구조, 자막(text)과 읽기 문장(say) 분리, 완료 보고 3분할
 2. `bilibili-supervisor-agent`: 단계 구성, 코드 규칙 검사와 LLM 검토, 예측 표현 차단, 계약 모양

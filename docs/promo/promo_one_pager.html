@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 14mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Noto Sans CJK KR", sans-serif;
+    color: #1a1a1a;
+    font-size: 10.3pt;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 3px solid #1f2b4d;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .header h1 { font-size: 20pt; margin: 0; color: #1f2b4d; }
+  .header .tagline { font-size: 10pt; color: #555; margin-top: 2px; }
+  .header .meta { text-align: right; font-size: 8.5pt; color: #777; }
+  .cols { display: flex; gap: 14px; }
+  .col { flex: 1; }
+  h2 {
+    font-size: 11.5pt;
+    color: #1f2b4d;
+    margin: 0 0 6px 0;
+    padding-bottom: 3px;
+    border-bottom: 1.5px solid #dbe0ea;
+  }
+  .block { margin-bottom: 12px; }
+  p { margin: 4px 0; }
+  ul { margin: 4px 0; padding-left: 16px; }
+  li { margin-bottom: 3px; }
+  .feature { background: #f4f5f9; border-left: 3px solid #3a5bc7; border-radius: 4px; padding: 7px 9px; margin-bottom: 7px; }
+  .feature b { color: #1f2b4d; }
+  .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .pill { font-size: 8pt; background: #eef1fa; color: #3a5bc7; border-radius: 10px; padding: 2px 8px; }
+  table.team { width: 100%; border-collapse: collapse; font-size: 9.3pt; }
+  table.team th { text-align: left; background: #1f2b4d; color: #fff; padding: 4px 6px; font-weight: 600; }
+  table.team td { padding: 4px 6px; border-bottom: 1px solid #e2e5ec; vertical-align: top; }
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; font-size: 9.4pt; }
+  .diff-grid .item { padding: 5px 7px; background: #fff; border: 1px solid #e2e5ec; border-radius: 4px; }
+  .diff-grid .item b { color: #1f2b4d; }
+  .footer-note {
+    margin-top: 10px; padding-top: 6px; border-top: 1px solid #e2e5ec;
+    font-size: 8.3pt; color: #777;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>인스피레이션 — 게임 영상 크리에이터를 위한 데이터 기반 기획 파트너</h1>
+      <div class="tagline">"무엇을 찍어야 할지"부터 "영상 초안"까지, 사람이 승인하는 지점마다 멈추는 AI 파이프라인</div>
+    </div>
+    <div class="meta">
+      성균관대학교 산학협력단<br>
+      게임 영상 크리에이터 인스피레이션 플랫폼 팀<br>
+      2026-12
+    </div>
+  </div>
+
+  <div class="cols">
+    <div class="col">
+
+      <div class="block">
+        <h2>문제</h2>
+        <p>게임 영상 크리에이터(특히 로블록스 숏츠 제작자)는 매번 "어떤 게임을, 어떤 각도로, 언제 찍을지"를 감으로 정한다.
+        조회수 예측 도구는 많지만, 왜 그 점수가 나왔는지 근거를 보여주지 않고, 기획부터 영상 초안까지 이어주는 도구는 없다.</p>
+      </div>
+
+      <div class="block">
+        <h2>솔루션</h2>
+        <p>YouTube Data API로 모은 데이터를 코드가 결정적으로 점수화하고, 에이전트가 그 근거를 읽어
+        기획안·대본·영상 초안까지 만든다. 단, <b>기획안 선택·렌더 승인·업로드</b> 세 지점은 반드시 사람이
+        확인한 뒤에만 다음 단계로 넘어간다 (Human-in-the-Loop).</p>
+      </div>
+
+      <div class="block">
+        <h2>핵심 기능</h2>
+        <div class="feature">
+          <b>① 근거 기반 소재 추천</b> — 수요·아웃라이어·신선도·경쟁도 4요소로 계산한 Score_yt. 조회수를
+          예측하지 않고 "정렬 참고용"으로만 쓴다는 규칙을 코드가 강제한다.
+        </div>
+        <div class="feature">
+          <b>② 기획안 자동 생성 + 2중 검증</b> — plan-writer가 쓰고 plan-validator가 독립적으로 재검토.
+          근거 없는 주장·낚시성 제목·저작권 위험을 코드 규칙과 LLM 검토 양쪽이 잡는다.
+        </div>
+        <div class="feature">
+          <b>③ 영상 초안 + Human-in-the-Loop</b> — 대본·자막·720p 프리뷰까지 자동 생성하고, n8n 워크플로로
+          승인·거부를 관리한다. 거부하면 해당 단계로 되돌아가 다시 만든다.
+        </div>
+      </div>
+
+    </div>
+
+    <div class="col">
+
+      <div class="block">
+        <h2>차별점</h2>
+        <div class="diff-grid">
+          <div class="item"><b>예측 아님</b><br>점수는 정렬 참고용. "떡상 예측" 문구는 규칙 검사가 차단</div>
+          <div class="item"><b>근거 추적</b><br>모든 주장에 evidence_refs를 달아 숫자의 출처를 보여줌</div>
+          <div class="item"><b>사람이 결정</b><br>기획안·렌더·업로드 3곳은 코드가 사람 승인 없이는 못 넘어감</div>
+          <div class="item"><b>공식 데이터만</b><br>YouTube Data API v3만 쓰고 스크래핑·로그인 우회는 하지 않음</div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>팀</h2>
+        <table class="team">
+          <tr><th>이름</th><th>역할</th></tr>
+          <tr><td>왕예걸</td><td>역할 A · 데이터 · 백엔드</td></tr>
+          <tr><td>곽우화</td><td>역할 B · 프론트 · 디자인</td></tr>
+          <tr><td>장유림</td><td>역할 C · AI · 리서치 · 기획 (YouTube 에이전트 파이프라인)</td></tr>
+        </table>
+        <div class="pill-row">
+          <span class="pill">Claude Code</span>
+          <span class="pill">n8n</span>
+          <span class="pill">YouTube Data API v3</span>
+          <span class="pill">Supabase</span>
+          <span class="pill">FFmpeg</span>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>현재 단계 · 다음 단계</h2>
+        <ul>
+          <li><b>완료</b>: 수집~성과 기록 8단계 파이프라인, Human-in-the-Loop 3곳 설계 및 n8n 워크플로 초안</li>
+          <li><b>진행 중</b>: 로블록스 데모 게임("만리장성 만들기"), 이미지 에셋, 인트로 영상</li>
+          <li><b>다음</b>: 실제 사용자 테스트(로블록스 숏츠 제작자 대상) → 가중치·기획 품질 보정</li>
+        </ul>
+      </div>
+
+      <div class="footer-note">
+        근거: AGENTS.md(규칙 1-14), docs/architecture.md, docs/scoring.md ·
+        저장소: github.com/JangYurim0607/youtube-agent-pipeline
+      </div>
+
+    </div>
+  </div>
+
+</body>
+</html>

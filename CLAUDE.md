@@ -8,6 +8,7 @@
 - 썸네일: `python -m yt_pipeline thumbnail`
 - DB 저장: `python -m yt_pipeline db export` / `db push`
 - n8n 워크플로(HITL 3곳 포함): `n8n/pipeline.json` — 가져오는 법은 `n8n/README.md`
+- 팀 과제 결과물(게임·홍보 PDF·user test·인트로 스토리보드): README.md 10절
 - 테스트: `python -m pytest -q`
 
 ## 서브에이전트

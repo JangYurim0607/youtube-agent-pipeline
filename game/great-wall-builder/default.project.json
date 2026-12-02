@@ -1,0 +1,27 @@
+{
+  "name": "great-wall-builder",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "GreatWallServer": {
+        "$path": "src/ServerScriptService/GreatWallServer.server.lua"
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "WallConfig": {
+        "$path": "src/ReplicatedStorage/WallConfig.lua"
+      },
+      "RemoteEvents": {
+        "$path": "src/ReplicatedStorage/RemoteEvents.lua"
+      }
+    },
+    "StarterGui": {
+      "$className": "StarterGui",
+      "WallProgressGui": {
+        "$path": "src/StarterGui/WallProgressGui.client.lua"
+      }
+    }
+  }
+}
