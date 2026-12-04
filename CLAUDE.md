@@ -18,8 +18,8 @@
 
 | 에이전트 | 단계 | 읽는 파일 | 쓰는 파일 |
 |---|---|---|---|
-| trend-analyst | 4 분석 | 03_scores, 04_evidence, 04_style_signals(있으면) | 04_analysis.json |
-| plan-writer | 5 기획안 | 04_analysis, 04_evidence, 04_style_signals(있으면), 06_validation(수정 시) | 05_plan.json (thumbnail_brief.image_prompt 포함) |
+| trend-analyst | 4 분석 | 03_scores, 04_evidence, 04_style_signals/04_style_brief(있으면) | 04_analysis.json |
+| plan-writer | 5 기획안 | 04_analysis, 04_evidence, 04_style_signals/04_style_brief(있으면), 06_validation(수정 시) | 05_plan.json (thumbnail_brief.image_prompt 포함) |
 | plan-validator | 6 검증 | 05_plan, 06_validation, 04_evidence | review.json → `review --file` |
 | script-writer | 7 대본 | 05_plan | 07_video/script.json |
 | qa-reviewer | 7 검수 | *.qa.json, 프레임 시트 | visual.json → `qa --visual` |

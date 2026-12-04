@@ -49,8 +49,8 @@ python -m yt_pipeline data --source sample                 # 연습용 가짜 �
    ```bash
    python -m yt_pipeline style --run <id> --path data/raw/style_YYYYMMDD.json
    ```
-   저장되면 `runs/<id>/04_style_signals.json` 이 생긴다. 각 항목은 `evidence_refs`(예: `vidiq_watch:<video_id>`)를 반드시 달아서, 나중에 plan-writer/script-writer가 "근거 없이 지어낸 스타일"이 아니라 실제로 관찰한 패턴임을 추적할 수 있게 한다.
-6. 이 파일이 있으면 trend-analyst·plan-writer가 읽어 기획·대본·BGM 선택·자막 스타일 제안에 참고한다. 없어도 파이프라인은 그대로 돌아간다(선택 단계).
+   저장되면 `runs/<id>/04_style_signals.json`(원자료) **과** `04_style_brief.json`(코드가 계산한 중앙값·최빈값 요약 — 예: 컷 평균 길이, 가장 흔한 자막 위치)이 같이 생긴다. 각 항목은 `evidence_refs`(예: `vidiq_watch:<video_id>`)를 반드시 달아서, 나중에 plan-writer/script-writer가 "근거 없이 지어낸 스타일"이 아니라 실제로 관찰한 패턴임을 추적할 수 있게 한다.
+6. 이 파일들이 있으면 trend-analyst·plan-writer가 읽어 기획·대본·BGM 선택·자막 스타일 제안에 참고한다. 집계 주장("대부분 자막이 하단 중앙")은 `04_style_brief.json`의 값을 그대로 인용하고(`style_brief.<경로>`), 새로 암산하지 않는다. 없어도 파이프라인은 그대로 돌아간다(선택 단계).
 
 ## 4b. 분석 → 5. 기획안 → 6. 검증 (에이전트 루프)
 

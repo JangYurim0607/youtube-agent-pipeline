@@ -36,20 +36,8 @@ def find_predictions(text: str) -> List[str]:
     return [m.group(0) for rx in _PRED for m in rx.finditer(text or "")]
 
 
-def resolve_ref(ref: str, evidence: Dict, video_ids: Optional[set] = None,
-                 style_ids: Optional[set] = None) -> bool:
-    """근거 경로가 실제로 있는지 확인. 예: evidence.topics.doors.duration_buckets / video:abc123 / style:abc123
-
-    style:<video_id> 는 04_style_signals.json 의 style_signals[].video_ref.video_id 를 가리킨다
-    (유행 템포·자막·음악·TTS·썸네일 패턴을 근거로 댈 때 쓰는 참조. 선택 단계라 style_ids 가 없으면
-    항상 False — style_signals.json 을 만들지 않았다면 이 접두사로 근거를 달 수 없다).
-    """
-    if ref.startswith("video:"):
-        return video_ids is not None and ref[6:] in video_ids
-    if ref.startswith("style:"):
-        return style_ids is not None and ref[6:] in style_ids
-    path = ref[len("evidence."):] if ref.startswith("evidence.") else ref
-    cur: Any = evidence
+def _resolve_path(path: str, root: Any) -> bool:
+    cur: Any = root
     for part in re.split(r"\.|\[(\d+)\]", path):
         if part is None or part == "":
             continue
@@ -60,6 +48,25 @@ def resolve_ref(ref: str, evidence: Dict, video_ids: Optional[set] = None,
         else:
             return False
     return True
+
+
+def resolve_ref(ref: str, evidence: Dict, video_ids: Optional[set] = None,
+                 style_ids: Optional[set] = None, style_brief: Optional[Dict] = None) -> bool:
+    """근거 경로가 실제로 있는지 확인. 예: evidence.topics.doors.duration_buckets / video:abc123 /
+    style:abc123 / style_brief.cut_tempo.median_avg_cut_sec
+
+    style:<video_id> 는 04_style_signals.json 의 style_signals[].video_ref.video_id (개별 관찰 1건).
+    style_brief.<경로> 는 04_style_brief.json 의 값(코드가 계산한 중앙값·최빈값, 여러 관찰의 요약).
+    둘 다 선택 단계라 해당 파일이 없으면(style_ids/style_brief 가 None) 항상 False.
+    """
+    if ref.startswith("video:"):
+        return video_ids is not None and ref[6:] in video_ids
+    if ref.startswith("style:"):
+        return style_ids is not None and ref[6:] in style_ids
+    if ref.startswith("style_brief."):
+        return style_brief is not None and _resolve_path(ref[len("style_brief."):], style_brief)
+    path = ref[len("evidence."):] if ref.startswith("evidence.") else ref
+    return _resolve_path(path, evidence)
 
 
 def _plan_text(plan: Dict) -> str:
@@ -73,7 +80,7 @@ def _plan_text(plan: Dict) -> str:
 
 
 def check_analysis(analysis: Dict, scores: Dict, evidence: Dict, video_ids: set,
-                    style_ids: Optional[set] = None) -> Dict:
+                    style_ids: Optional[set] = None, style_brief: Optional[Dict] = None) -> Dict:
     errors, warnings = [], []
     ids = {t["topic_id"] for t in scores.get("topics", [])}
     if analysis.get("selected_topic_id") not in ids:
@@ -86,7 +93,7 @@ def check_analysis(analysis: Dict, scores: Dict, evidence: Dict, video_ids: set,
         if not refs:
             errors.append({"field": "claims[%d]" % i, "problem": "evidence_refs 없음: %s" % c.get("claim", "")[:40]})
         for r in refs:
-            if not resolve_ref(r, evidence, video_ids, style_ids):
+            if not resolve_ref(r, evidence, video_ids, style_ids, style_brief):
                 errors.append({"field": "claims[%d]" % i, "problem": "존재하지 않는 근거 경로: %s" % r})
     text = " ".join([analysis.get("summary", "")] + [c.get("claim", "") for c in claims])
     for p in find_predictions(text):
@@ -96,7 +103,7 @@ def check_analysis(analysis: Dict, scores: Dict, evidence: Dict, video_ids: set,
 
 def check_plan(plan: Dict, cfg: Dict, scores: Optional[Dict] = None, evidence: Optional[Dict] = None,
                video_ids: Optional[set] = None, is_sample: bool = False,
-               style_ids: Optional[set] = None) -> Dict:
+               style_ids: Optional[set] = None, style_brief: Optional[Dict] = None) -> Dict:
     """규칙 검사. 반환 {passed, errors[], warnings[]} — errors 가 있으면 실패."""
     pcfg = cfg["plan"]
     errors, warnings = [], []
@@ -188,7 +195,7 @@ def check_plan(plan: Dict, cfg: Dict, scores: Optional[Dict] = None, evidence: O
         err("evidence_refs", "근거 경로 없음")
     if evidence is not None:
         for r in refs:
-            if not resolve_ref(r, evidence, video_ids, style_ids):
+            if not resolve_ref(r, evidence, video_ids, style_ids, style_brief):
                 err("evidence_refs", "존재하지 않는 근거 경로: %s" % r)
     if not plan.get("data_sources"):
         err("data_sources", "데이터 출처 없음")

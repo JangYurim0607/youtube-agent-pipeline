@@ -11,7 +11,7 @@ config/alias_dictionary.json 게임 별칭 사전 (한·영 표기 → topic_id)
 yt_pipeline/                결정적 도구(코드). python -m yt_pipeline <명령>
 runs/<run_id>/              실행 하나의 모든 산출물 (단계 번호 = 파일 번호)
   01_raw.json 02_normalized.json 03_scores.json 04_evidence.json   ← 코드가 쓴다
-  04_style_signals.json                                             ← 코드가 검증·저장, 내용은 에이전트가 vidIQ로 모음 (선택)
+  04_style_signals.json, 04_style_brief.json                        ← 코드가 검증·저장(원자료)·요약(중앙값·최빈값), 내용은 에이전트가 vidIQ로 모음 (선택)
   04_analysis.json 05_plan.json                                     ← 에이전트가 쓴다
   06_validation.json 05_plan.md report.json trace.jsonl            ← 코드가 쓴다
   05_thumbnails/ prompt.json thumb_vN.png thumb_vN.json            ← 코드가 쓴다 (thumbnail)
@@ -35,7 +35,7 @@ performance/                업로드 영상 ↔ 기획안 연결, 성과 기록
 ## 규칙
 
 1. 순서를 지킨다. 앞 단계 파일이 없으면 다음 단계를 하지 않는다. `python -m yt_pipeline status` 로 확인한다.
-2. 숫자는 코드가, 해석은 에이전트가 맡는다. 점수·배수·중앙값은 `03_scores.json`·`04_evidence.json` 의 값을 그대로 옮긴다. 새 숫자를 만들지 않는다. 모든 주장에는 `evidence_refs`(예: `evidence.topics.doors.duration_buckets`, `video:<id>`)를 단다.
+2. 숫자는 코드가, 해석은 에이전트가 맡는다. 점수·배수·중앙값은 `03_scores.json`·`04_evidence.json`·`04_style_brief.json` 의 값을 그대로 옮긴다. 새 숫자를 만들지 않는다(스타일 신호의 중앙값·최빈값도 암산하지 않고 `04_style_brief.json`의 값을 인용한다). 모든 주장에는 `evidence_refs`(예: `evidence.topics.doors.duration_buckets`, `video:<id>`, `style_brief.cut_tempo.median_avg_cut_sec`)를 단다.
 3. 점수는 정렬 참고용이다. 조회수·구독·반응을 예측하는 표현("떡상할 것", "100만 나올 것")을 쓰지 않는다. 규칙 검사가 막는다.
 4. 데이터는 공식 YouTube Data API v3, 사람이 저장한 파일, 또는 연결된 vidIQ 공식 API(세션에 연결된 vidIQ MCP 도구 — outliers/trending_videos/youtube_search/trend_categories/watch_shortform_content/similar_thumbnails/title_thumbnail_wins 등)만 쓴다. vidIQ는 로블록스 외 게임·경쟁 채널·트렌드 검색, 그리고 템포·자막·음악·TTS·썸네일 같은 유행 스타일 신호(`style` 명령 → 04_style_signals.json)처럼 YouTube Data API 만으로는 넓히기 어려운 수집 범위를 보완하는 용도다. watch_shortform_content/similar_thumbnails/title_thumbnail_wins처럼 영상 1건당 크레딧이 드는 호출은 몇 건을 볼지 매번 사람 승인(AskUserQuestion)을 받은 뒤에만 한다(아래 "사람이 정할 것" 참고). 스크래핑·로그인 우회를 하지 않는다. 샘플 데이터(`is_sample: true`)로 만든 기획은 연습용으로만 쓴다.
 5. `edit.json` 한 파일이 편집 기준이다. 에이전트는 이 파일을 고치고, FFmpeg 은 이 파일대로만 실행한다. 수정은 값 하나 단위로 한다.

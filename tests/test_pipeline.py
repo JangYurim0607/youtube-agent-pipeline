@@ -70,6 +70,9 @@ def test_style_signals_collect_file(tmp_path, rid):
     saved = read_json(run_dir(rid) / "04_style_signals.json")
     assert saved["style_signals"][0]["video_ref"]["video_id"] == "abc123"
     assert saved["credits_used"] == 10
+    brief = read_json(run_dir(rid) / "04_style_brief.json")
+    assert brief["caption_style"]["most_common_position"] == "하단 중앙"
+    assert out["brief"]["sample_size"] == 1
 
 
 @pytest.mark.parametrize("bad,msg", [
@@ -90,6 +93,33 @@ def test_resolve_ref_style_prefix():
     assert resolve_ref("style:abc", {}, style_ids={"abc"})
     assert not resolve_ref("style:abc", {}, style_ids={"xyz"})
     assert not resolve_ref("style:abc", {})  # style_ids 없으면 항상 False
+
+
+def test_style_signals_summarize():
+    items = [
+        {"video_ref": {"video_id": "a"}, "evidence_refs": ["vidiq_watch:a"],
+         "cut_tempo": {"avg_cut_sec": 1.6}, "caption_style": {"position": "하단 중앙", "size_desc": "크게"}},
+        {"video_ref": {"video_id": "b"}, "evidence_refs": ["vidiq_watch:b"],
+         "cut_tempo": {"avg_cut_sec": 2.0}, "music_style": {"mood_or_genre": "업비트", "has_bgm": True}},
+        {"video_ref": {"video_id": "c"}, "evidence_refs": ["vidiq_watch:c"],
+         "caption_style": {"position": "하단 중앙"}, "music_style": {"has_bgm": False}},
+    ]
+    brief = style_signals.summarize(items)
+    assert brief["sample_size"] == 3
+    assert brief["cut_tempo"]["median_avg_cut_sec"] == 1.8
+    assert brief["cut_tempo"]["sample_size"] == 2
+    assert set(brief["cut_tempo"]["evidence_refs"]) == {"vidiq_watch:a", "vidiq_watch:b"}
+    assert brief["caption_style"]["most_common_position"] == "하단 중앙"
+    assert brief["music_style"]["pct_has_bgm"] == 0.5
+    assert brief["thumbnail_style"]["sample_size"] == 0
+    assert brief["thumbnail_style"]["most_common_composition"] is None
+
+
+def test_resolve_ref_style_brief_prefix():
+    brief = {"cut_tempo": {"median_avg_cut_sec": 1.8}}
+    assert resolve_ref("style_brief.cut_tempo.median_avg_cut_sec", {}, style_brief=brief)
+    assert not resolve_ref("style_brief.cut_tempo.median_avg_cut_sec", {})  # style_brief 없으면 False
+    assert not resolve_ref("style_brief.nope", {}, style_brief=brief)
 
 
 def test_example_plan_passes_rules(rid):

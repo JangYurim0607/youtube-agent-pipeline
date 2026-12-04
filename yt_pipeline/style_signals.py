@@ -25,10 +25,11 @@
     tts_style:        {voice_gender_desc, tone_desc, pace_desc}
     thumbnail_style:  {composition_desc, text_overlay_pattern, color_palette, source}
 """
+import collections
 from pathlib import Path
-from typing import Dict
+from typing import Any, Dict, List, Optional
 
-from .common import now_iso, read_json, trace, write_stage
+from .common import median, now_iso, read_json, trace, write_stage
 
 REQUIRED_ITEM_KEYS = ("video_ref", "evidence_refs")
 STYLE_FIELDS = ("cut_tempo", "caption_style", "music_style", "tts_style", "thumbnail_style")
@@ -65,11 +66,80 @@ def collect_file(path: str) -> Dict:
             "credits_used": data.get("credits_used") if isinstance(data, dict) else None}
 
 
+def _refs_for(items: List[Dict], pred) -> List[str]:
+    refs: List[str] = []
+    for it in items:
+        if pred(it):
+            for r in it.get("evidence_refs", []):
+                if r not in refs:
+                    refs.append(r)
+    return refs
+
+
+def _most_common(values: List[Any]) -> Optional[Any]:
+    vals = [v for v in values if v not in (None, "")]
+    if not vals:
+        return None
+    return collections.Counter(vals).most_common(1)[0][0]
+
+
+def summarize(items: List[Dict]) -> Dict:
+    """style_signals 원자료를 숫자·최빈값으로 요약한다(규칙2 — 요약 계산은 코드가 한다).
+
+    에이전트는 claims/evidence_refs 에 이 파일의 경로(예: style_brief.cut_tempo.median_avg_cut_sec)를
+    그대로 인용한다. 새로 평균·중앙값을 암산하지 않는다.
+    """
+    has_ct = [i for i in items if i.get("cut_tempo")]
+    has_cap = [i for i in items if i.get("caption_style")]
+    has_mus = [i for i in items if i.get("music_style")]
+    has_tts = [i for i in items if i.get("tts_style")]
+    has_thumb = [i for i in items if i.get("thumbnail_style")]
+
+    cut_vals = [i["cut_tempo"].get("avg_cut_sec") for i in has_ct if isinstance(i["cut_tempo"].get("avg_cut_sec"), (int, float))]
+    has_bgm_vals = [bool(i["music_style"].get("has_bgm")) for i in has_mus if "has_bgm" in i["music_style"]]
+
+    return {
+        "generated_at": now_iso(),
+        "sample_size": len(items),
+        "cut_tempo": {
+            "median_avg_cut_sec": round(median(cut_vals), 2) if cut_vals else None,
+            "sample_size": len(cut_vals),
+            "evidence_refs": _refs_for(has_ct, lambda i: True),
+        },
+        "caption_style": {
+            "most_common_position": _most_common([i["caption_style"].get("position") for i in has_cap]),
+            "most_common_size_desc": _most_common([i["caption_style"].get("size_desc") for i in has_cap]),
+            "sample_size": len(has_cap),
+            "evidence_refs": _refs_for(has_cap, lambda i: True),
+        },
+        "music_style": {
+            "most_common_mood": _most_common([i["music_style"].get("mood_or_genre") for i in has_mus]),
+            "pct_has_bgm": round(sum(has_bgm_vals) / len(has_bgm_vals), 2) if has_bgm_vals else None,
+            "sample_size": len(has_mus),
+            "evidence_refs": _refs_for(has_mus, lambda i: True),
+        },
+        "tts_style": {
+            "most_common_tone": _most_common([i["tts_style"].get("tone_desc") for i in has_tts]),
+            "most_common_pace": _most_common([i["tts_style"].get("pace_desc") for i in has_tts]),
+            "sample_size": len(has_tts),
+            "evidence_refs": _refs_for(has_tts, lambda i: True),
+        },
+        "thumbnail_style": {
+            "most_common_composition": _most_common([i["thumbnail_style"].get("composition_desc") for i in has_thumb]),
+            "most_common_color_palette": _most_common([i["thumbnail_style"].get("color_palette") for i in has_thumb]),
+            "sample_size": len(has_thumb),
+            "evidence_refs": _refs_for(has_thumb, lambda i: True),
+        },
+    }
+
+
 def run(run_id: str, path: str) -> Dict:
     if not path:
         raise StyleSignalsError("--path 로 vidIQ 등에서 모은 style_signals JSON 경로를 주세요")
     data = collect_file(path)
     write_stage(run_id, "style", data)
-    msg = "유행 스타일 신호 %d건 저장(04_style_signals.json)" % len(data["style_signals"])
+    brief = summarize(data["style_signals"])
+    write_stage(run_id, "style_brief", brief)
+    msg = "유행 스타일 신호 %d건 저장(04_style_signals.json) + 요약(04_style_brief.json)" % len(data["style_signals"])
     trace(run_id, "style_signals", msg, credits_used=data.get("credits_used"))
-    return {"run_id": run_id, "summary": msg, "count": len(data["style_signals"])}
+    return {"run_id": run_id, "summary": msg, "count": len(data["style_signals"]), "brief": brief}
