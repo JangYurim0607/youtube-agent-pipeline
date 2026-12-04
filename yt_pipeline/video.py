@@ -217,6 +217,35 @@ def _style_tempo_note(run_id: str, timeline: List[Dict]) -> Optional[str]:
             % (med, (brief.get("cut_tempo") or {}).get("sample_size", 0), draft_avg, len(timeline)))
 
 
+def shot_frames(run_id: str) -> Dict:
+    """edit.draft.json(없으면 edit.json)의 각 샷에서 중간 지점 프레임을 뽑아 둔다.
+
+    video-producer 에이전트가 crop_x·전환을 제안할 때 실제 화면을 보고 판단하도록 돕는 보조 단계다
+    (코드가 프레임을 뽑고, 에이전트가 내용을 본다 — AGENTS.md 규칙2). 크롭·컷 값을 여기서 정하지 않는다.
+    """
+    ff.require()
+    d = vdir(run_id)
+    src = d / "edit.draft.json" if (d / "edit.draft.json").exists() else d / "edit.json"
+    if not src.exists():
+        raise FileNotFoundError("edit.draft.json/edit.json 이 없습니다. 먼저 video timing 을 실행하세요.")
+    edit = read_json(src)
+    out_dir = d / "shot_frames"
+    out_dir.mkdir(exist_ok=True)
+    for f in out_dir.glob("*.png"):
+        f.unlink()
+    frames = []
+    for i, s in enumerate(edit.get("timeline") or []):
+        clip = ROOT / s["clip"]
+        mid = (float(s["in"]) + float(s["out"])) / 2
+        shot_name = Path(s["clip"]).stem
+        out = out_dir / ("%02d_%s.png" % (i, shot_name))
+        ff.extract_frame(str(clip), mid, str(out))
+        frames.append({"index": i, "shot": shot_name, "clip": s["clip"], "frame_t": round(mid, 2), "frame": rel(out)})
+    msg = "샷 %d개 중간 프레임 추출(07_video/shot_frames/)" % len(frames)
+    trace(run_id, "video.shot_frames", msg)
+    return {"run_id": run_id, "summary": msg, "frames": frames}
+
+
 # ── edit.json 검사 ─────────────────────────────────────────
 
 def edit_hash(edit: Dict) -> str:

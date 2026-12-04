@@ -22,8 +22,10 @@ allowed-tools: Read, Write, Edit, Bash(python -m yt_pipeline *), Bash(python -m 
 | 6 | 검증 | 코드 + plan-validator | `validate` → 에이전트 → `review` | 06_validation | **기획안 승인** |
 | 6b | 썸네일 | 코드 + 이미지 생성 API | `thumbnail` | 05_thumbnails/ | API 호출 비용 승인, 썸네일 선택 |
 | - | DB 저장 | 코드 | `db export`, `db push` | runs/<id>/db/, Supabase | push 전 |
-| 7 | 영상 생성 | script-writer + 코드 + qa-reviewer | `video timing/render`, `qa` | 07_video/ | edit.json 승인, 프리뷰 승인, **공개 여부** |
+| 7 | 영상 생성 | script-writer + 코드 + video-producer + qa-reviewer | `video timing/shot-frames/render`, `qa` | 07_video/ | edit.json 승인, 프리뷰 승인, **공개 여부** |
 | 8 | 성과 기록 | 코드 + performance-analyst | `perf register/fetch/summary/calibrate` | performance/ | 가중치 적용 |
+
+언제든 지금 뭘 승인해야 하는지 모르겠으면 `python -m yt_pipeline gates`(hitl-gatekeeper 에이전트가 안내) 로 확인한다 — 승인 자체를 대신 하지는 않는다.
 
 ## 1~4a. 데이터 (코드)
 
@@ -86,11 +88,12 @@ python -m yt_pipeline data --source sample                 # 연습용 가짜 �
    e. `video timing` 다시 실행해 길이를 확인하고, 기획안 목표 길이와 20% 넘게 차이 나면 `AskUserQuestion` 으로 그대로 진행할지 pause 를 줄일지 선택지로 묻는다(코드가 바로 경고를 준다).
    CREDITS.txt 에는 실제 쓴 보이스 이름과 "상업적 이용 조건은 vidIQ 요금제에 따라 다를 수 있어 사람이 확인 필요"를 적는다(저작권 확인은 사람 몫, AGENTS.md 참고).
 3. 클립: shot_list 대로 `clips/<shot>.mp4` 를 사용자가 녹화해 넣는다(AI 생성 클립은 크레딧 승인 후).
-4. `edit.draft.json` 을 보고 in/out·crop_x·BGM 을 정해 `edit.json` 으로 저장 → `video check` → **edit.json 을 보여 주고 승인**.
-5. `video render --plan-only` 로 명령 확인 → `video render` (720p 프리뷰).
-6. **qa-reviewer** → 측정 + 화면 검토. FAIL 이면 edit.json 값 하나 고쳐 다시 5.
-7. 사용자가 프리뷰를 직접 보고 승인 → `video render --final` → qa-reviewer 다시.
-8. `python -m yt_pipeline report` → report.json.
+4. **video-producer**: `video shot-frames` 로 샷별 중간 프레임을 뽑고, 실제 화면을 보고 crop_x·전환을 제안해 `edit.draft.json` 의 `_producer_notes` 에 남긴다(값을 바로 정하지 않는다). `04_style_brief.json` 이 있으면 `_style_brief_note` 도 같이 설명한다.
+5. `edit.draft.json`(원안 + video-producer 제안)을 보고 in/out·crop_x·BGM 을 정해 `edit.json` 으로 저장 → `video check` → **edit.json 을 보여 주고 승인**.
+6. `video render --plan-only` 로 명령 확인 → `video render` (720p 프리뷰).
+7. **qa-reviewer** → 측정 + 화면 검토. FAIL 이면 edit.json 값 하나 고쳐 다시 6.
+8. 사용자가 프리뷰를 직접 보고 승인 → `video render --final` → qa-reviewer 다시.
+9. `python -m yt_pipeline report` → report.json.
 
 ## 8. 성과 기록 (업로드는 사람이 한다)
 

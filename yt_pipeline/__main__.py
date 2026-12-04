@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import (analyze, collect, db, normalize, performance, premiere_export, qa, report, score,
+from . import (analyze, collect, db, gates, normalize, performance, premiere_export, qa, report, score,
                style_signals, thumbnail, validate, video)
 from .common import FILES, latest_run_id, new_run_id, run_dir
 
@@ -81,7 +81,7 @@ def main(argv=None):
     dbp.add_argument("action", choices=["export", "push"])
 
     v = add("video", help="7 영상 생성")
-    v.add_argument("action", choices=["timing", "check", "render", "export-premiere"])
+    v.add_argument("action", choices=["timing", "check", "render", "export-premiere", "shot-frames"])
     v.add_argument("--final", action="store_true", help="최종 화질(기본은 720p 프리뷰)")
     v.add_argument("--plan-only", action="store_true", help="ffmpeg 명령만 보여 주고 실행하지 않음")
     v.add_argument("--force", action="store_true", help="검증·프리뷰 게이트 무시(테스트용)")
@@ -98,6 +98,8 @@ def main(argv=None):
     pf.add_argument("--likes", type=int, default=0)
     pf.add_argument("--comments", type=int, default=0)
     pf.add_argument("--checkpoint", type=int, default=72)
+
+    add("gates", help="지금 사람 승인을 기다리는 지점 나열 (HITL)")
 
     a = p.parse_args(argv)
     kw = lambda: [k.strip() for k in a.keywords.split(",")] if getattr(a, "keywords", None) else None  # noqa: E731
@@ -123,6 +125,8 @@ def main(argv=None):
             res = validate.merge_review(_rid(a), a.file)
         elif a.cmd == "status":
             res = status(_rid(a))
+        elif a.cmd == "gates":
+            res = gates.pending(_rid(a))
         elif a.cmd == "report":
             res = report.build(_rid(a), a.intent)
         elif a.cmd == "thumbnail":
@@ -137,6 +141,8 @@ def main(argv=None):
                 res = video.check_edit(rid, json.loads((video.vdir(rid) / "edit.json").read_text(encoding="utf-8")))
             elif a.action == "export-premiere":
                 res = premiere_export.export(rid)
+            elif a.action == "shot-frames":
+                res = video.shot_frames(rid)
             else:
                 res = video.render(rid, "final" if a.final else "preview", a.plan_only, a.force)
         elif a.cmd == "qa":

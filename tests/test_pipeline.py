@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 
-from yt_pipeline import analyze, collect, normalize, performance, premiere_export, qa, score, style_signals, validate, video
+from yt_pipeline import analyze, collect, gates, normalize, performance, premiere_export, qa, score, style_signals, validate, video
 from yt_pipeline.common import ROOT, RUNS_DIR, load_config, read_json, run_dir, write_json
 from yt_pipeline.plan_rules import check_analysis, check_plan, find_predictions, resolve_ref
 
@@ -221,6 +221,113 @@ def test_video_render_and_qa(rid, tmp_path):
         assert qa.run(rid, f["output"])["failed"] == []
         # 다시 렌더하면 덮어쓰지 않고 버전이 올라간다
         assert video.render(rid, "preview")["output"].endswith("preview_v2.mp4")
+    finally:
+        if created:
+            clip.unlink()
+
+
+def test_gates_pending_h1(rid):
+    _data(rid)
+    d = run_dir(rid)
+    shutil.copy(EX / "04_analysis.example.json", d / "04_analysis.json")
+    shutil.copy(EX / "05_plan.example.json", d / "05_plan.json")
+    validate.run(rid)
+    write_json(d / "rv.json", {"passed": True, "issues": []})
+    validate.merge_review(rid, str(d / "rv.json"))
+
+    out = gates.pending(rid)
+    assert any(g["gate"].startswith("기획안 승인") for g in out["pending"])
+
+    vd = video.vdir(rid)
+    vd.mkdir(exist_ok=True)
+    write_json(vd / "script.json", [{"id": "c01", "text": "t", "say": "t", "shot": "s1"}])
+    out2 = gates.pending(rid)
+    assert not any(g["gate"].startswith("기획안 승인") for g in out2["pending"])
+
+
+@pytest.mark.skipif(not HAS_FF, reason="ffmpeg 없음")
+def test_gates_pending_render_lifecycle(rid):
+    _data(rid)
+    d = run_dir(rid)
+    shutil.copy(EX / "04_analysis.example.json", d / "04_analysis.json")
+    shutil.copy(EX / "05_plan.example.json", d / "05_plan.json")
+    validate.run(rid)
+    write_json(d / "rv.json", {"passed": True, "issues": []})
+    validate.merge_review(rid, str(d / "rv.json"))
+
+    vd = video.vdir(rid)
+    script = read_json(EX / "script.example.json")[:4]
+    for l in script:
+        l["shot"] = "pytest_shot_gates"
+    write_json(vd / "script.json", script)
+    video.build_timing(rid)
+    (vd / "voice").mkdir()
+    for c in read_json(vd / "timing.json")["captions"]:
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=%.2f" % c["dur"],
+                        str(vd / "voice" / ("%s.wav" % c["id"]))], check=True)
+    video.build_timing(rid)
+
+    clip = ROOT / "clips" / "pytest_shot_gates.mp4"
+    created = not clip.exists()
+    if created:
+        clip.parent.mkdir(exist_ok=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=20",
+                        "-c:v", "libx264", "-preset", "ultrafast", str(clip)], check=True)
+    try:
+        edit = read_json(vd / "edit.draft.json")
+        edit.pop("_note")
+        write_json(vd / "edit.json", edit)
+        r = video.render(rid, "preview")
+        q = qa.run(rid, r["output"])
+        assert q["failed"] == []
+
+        out = gates.pending(rid)
+        assert any(g["gate"].startswith("화면 검토") for g in out["pending"])
+
+        write_json(d / "vis.json", {"passed": True, "issues": []})
+        qa.merge_visual(rid, r["output"], str(d / "vis.json"))
+        out2 = gates.pending(rid)
+        assert any(g["gate"].startswith("최종 렌더 승인") for g in out2["pending"])
+        assert not any(g["gate"].startswith("화면 검토") for g in out2["pending"])
+
+        f = video.render(rid, "final")
+        qf = qa.run(rid, f["output"])
+        assert qf["failed"] == []
+        write_json(d / "vis2.json", {"passed": True, "issues": []})
+        qa.merge_visual(rid, f["output"], str(d / "vis2.json"))
+
+        out3 = gates.pending(rid)
+        assert any(g["gate"].startswith("업로드") for g in out3["pending"])
+        assert not any(g["gate"].startswith("최종 렌더 승인") for g in out3["pending"])
+    finally:
+        if created:
+            clip.unlink()
+
+
+@pytest.mark.skipif(not HAS_FF, reason="ffmpeg 없음")
+def test_shot_frames(rid):
+    _data(rid)
+    d = run_dir(rid)
+    shutil.copy(EX / "04_analysis.example.json", d / "04_analysis.json")
+    shutil.copy(EX / "05_plan.example.json", d / "05_plan.json")
+    vd = video.vdir(rid)
+    script = read_json(EX / "script.example.json")[:4]
+    for l in script:
+        l["shot"] = "pytest_shot_sf"
+    write_json(vd / "script.json", script)
+    video.build_timing(rid)
+
+    clip = ROOT / "clips" / "pytest_shot_sf.mp4"
+    created = not clip.exists()
+    if created:
+        clip.parent.mkdir(exist_ok=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=20",
+                        "-c:v", "libx264", "-preset", "ultrafast", str(clip)], check=True)
+    try:
+        out = video.shot_frames(rid)
+        assert out["frames"]
+        for f in out["frames"]:
+            assert (ROOT / f["frame"]).exists()
     finally:
         if created:
             clip.unlink()

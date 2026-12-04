@@ -134,6 +134,9 @@ YouTube 에이전트 파이프라인과 별개로, 팀 창업 과제의 나머�
    법·v3로 올리는 법은 `docs/intro_video_storyboard.md` 참고.
 5. **이미지 에셋 레포** — 아직 없음. 이미지 생성은 비용이 드는 API 호출이라(AGENTS.md 규칙 12)
    사람 승인 없이 실행하지 않았다. 무엇을 몇 장 만들지 정하면 바로 진행한다.
+6. **SNS 홍보·마케팅 기획안** — `docs/sns_marketing_plan.md`: 별도 홍보 웹 플랫폼 대신 인스타그램·
+   유튜브 채널로 홍보한다는 기획안. 채널 전략·콘텐츠 캘린더·측정 지표 포함. 실제 업로드는
+   사람이 한다.
 
 ## 11. 참고
 
@@ -141,4 +144,7 @@ YouTube 에이전트 파이프라인과 별개로, 팀 창업 과제의 나머�
 2. `bilibili-supervisor-agent`: 단계 구성, 코드 규칙 검사와 LLM 검토, 예측 표현 차단, 계약 모양
 3. 영상 편집 파이프라인 슬라이드: edit.json, 720p 프리뷰, qa-reviewer
 4. 지도교수 피드백(2026-11-19 Figma 코멘트): 이미지 생성 도구를 에이전트에 포함, DB 설계, 점수 기준 설명, 에이전트 구조도와 도구 목록, 상업 이용 요금제
+5. 지도교수 피드백(2026-11-26 Figma 코멘트): 영상 생성 에이전트(video-producer) 추가, Human-in-the-Loop
+   에이전트(hitl-gatekeeper, `python -m yt_pipeline gates`) 추가, 홍보 플랫폼 기획(`docs/sns_marketing_plan.md`),
+   마케팅 기획(같은 문서에 포함)
 5. 지도교수 피드백(2026-11-26 Figma 코멘트): Human-in-the-Loop 에이전트 추가, 영상 생성 에이전트 추가 → Figma 상세 구조도(4-8, 4-9)와 이 n8n 워크플로로 반영

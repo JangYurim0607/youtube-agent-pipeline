@@ -15,7 +15,11 @@
 | 5 기획안 | plan-writer가 쓰고, 규칙 검사 코드와 plan-validator가 검토. 썸네일은 이미지 생성 API | `validate`, `review`, `thumbnail` | Claude, OpenAI Images API, FFmpeg | `05_plan.json`, `05_thumbnails/` / plans, thumbnails |
 | 6 성과 기록 | 코드가 기록하고, performance-analyst가 해석 | `perf` | YouTube Data API v3 | `performance/` / uploads, performance, score_weights |
 
-영상 생성(`video`, `qa`)은 기획안에서 "추후 논의"로 둔 단계다. YouTube 파트에서 먼저 시험하고 있고, 서브에이전트 script-writer와 qa-reviewer가 맡는다.
+영상 생성은 기획안에 "추후 논의"로 적혀 있었지만, YouTube 파트에서는 이미 단계별로 구현해 돌리고 있다: script-writer(대본)가 `script.json`을 쓰면 코드(`video timing`)가 자막·음성 길이를 맞춰 `edit.draft.json`을 만들고, **video-producer**가 실제 프레임을 보고 crop_x·전환을 제안(`video shot-frames`로 프레임 추출 → `_producer_notes`로 제안 남김)하고, 사람이 `edit.json`으로 승인하면 코드(`video render`)가 프리뷰·최종을 렌더하고 qa-reviewer가 검수한다. 컷 리듬·크롭 최종값·음악 선택은 모두 사람이 정한다.
+
+## 1-1. Human-in-the-loop(승인 지점 모아 보기)
+
+사람 승인 지점(H1~H5, 아래 흐름도)은 파이프라인 곳곳에 흩어져 있어 지금 뭘 승인해야 하는지 한눈에 안 보일 수 있다. `python -m yt_pipeline gates --run <id>` 가 현재 run에서 대기 중인 승인 항목을 전부 모아 보여 준다(코드가 상태만 읽어서 나열 — 승인·결정은 하지 않는다). **hitl-gatekeeper** 서브에이전트는 이 명령을 실행하고 결과를 사람이 읽기 좋게 정리해 전달만 한다; 어떤 값도 대신 정하거나 넘어가지 않는다.
 
 ## 2. 흐름
 
@@ -35,7 +39,10 @@ flowchart TD
     A3 -->|validated| H1{사람 승인}
     H1 --> TH[썸네일<br/>thumbnail]
     H1 --> A4[[script-writer]]
-    A4 --> R1[video 프리뷰 렌더]
+    A4 --> VF[video shot-frames]
+    VF --> A7[[video-producer]]
+    A7 -->|edit.draft.json 제안| H2{사람 승인<br/>edit.json 확정}
+    H2 --> R1[video 프리뷰 렌더]
     R1 --> A5[[qa-reviewer]]
     A5 -->|PASS, 사람 승인| R2[최종 렌더]
     R2 --> H4{업로드는 사람}

@@ -8,6 +8,8 @@
 - 썸네일: `python -m yt_pipeline thumbnail`
 - 유행 스타일 신호(템포·자막·음악·TTS·썸네일, 선택): `python -m yt_pipeline style --path FILE`
 - DB 저장: `python -m yt_pipeline db export` / `db push`
+- 지금 뭘 승인해야 하는지(HITL): `python -m yt_pipeline gates`
+- 편집 전 샷 프레임 미리 보기: `python -m yt_pipeline video shot-frames`
 - n8n 워크플로(HITL 3곳 포함): `n8n/pipeline.json` — 가져오는 법은 `n8n/README.md`
 - 팀 과제 결과물(게임·홍보 PDF·user test·인트로 스토리보드): README.md 10절
 - 테스트: `python -m pytest -q`
@@ -22,5 +24,7 @@
 | plan-writer | 5 기획안 | 04_analysis, 04_evidence, 04_style_signals/04_style_brief(있으면), 06_validation(수정 시) | 05_plan.json (thumbnail_brief.image_prompt 포함) |
 | plan-validator | 6 검증 | 05_plan, 06_validation, 04_evidence | review.json → `review --file` |
 | script-writer | 7 대본 | 05_plan | 07_video/script.json |
+| video-producer | 7 편집 보조 | edit.draft.json, shot_frames, 04_style_brief(있으면) | edit.draft.json(_producer_notes, 제안만 — 최종은 사람) |
 | qa-reviewer | 7 검수 | *.qa.json, 프레임 시트 | visual.json → `qa --visual` |
+| hitl-gatekeeper | 전 단계 HITL 안내 | `gates` 명령 결과 | 보고만 (승인·실행은 사람) |
 | performance-analyst | 8 성과 | performance/summary.json, weights.proposed.json | 보고만 (가중치 적용은 사람) |
