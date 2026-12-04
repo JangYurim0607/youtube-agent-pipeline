@@ -46,8 +46,17 @@ def pending(run_id: str) -> Dict:
                 add("화면 검토(%s, H2)" % latest, "%s 측정 PASS, 아직 qa-reviewer 화면 검토 전" % kind,
                     "qa-reviewer 실행 → qa --visual 로 합치기")
             elif qa["visual_review"].get("passed") and kind == "프리뷰":
-                finals = sorted(p.name for p in out_dir.glob("final_v*.mp4"))
-                if not finals or max(finals) < latest.replace("preview", "final"):
+                # final 은 preview 와 버전 번호가 따로 올라가므로(최종을 한 번만 해도 final_v1),
+                # 번호 비교가 아니라 edit_hash 로 "이 프리뷰가 통과시킨 edit.json 그대로 최종이
+                # 이미 나왔는지"를 본다.
+                preview_hash = qa.get("edit_hash")
+                final_done = False
+                for fqa_path in out_dir.glob("final_v*.qa.json"):
+                    fqa = read_json(fqa_path)
+                    if fqa.get("edit_hash") == preview_hash and fqa.get("verdict") == "PASS":
+                        final_done = True
+                        break
+                if not final_done:
                     add("최종 렌더 승인(%s, H3)" % latest, "프리뷰 측정·화면 검토 모두 통과",
                         "video render --final 실행 승인")
 
