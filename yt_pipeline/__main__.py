@@ -3,7 +3,7 @@ import argparse
 import json
 import sys
 
-from . import analyze, collect, db, normalize, performance, qa, report, score, thumbnail, validate, video
+from . import analyze, collect, db, normalize, performance, qa, report, score, style_signals, thumbnail, validate, video
 from .common import FILES, latest_run_id, new_run_id, run_dir
 
 STAGES = [("raw", "1 수집", "collect"), ("normalized", "2 정규화", "normalize"), ("scores", "3 점수화", "score"),
@@ -40,8 +40,10 @@ def status(rid: str) -> dict:
             nxt = "사람 최종 확인·업로드 후 8 성과 기록 (perf register)"
         else:
             nxt = "7 영상 생성"
+    style_present = (d / FILES["style"]).exists()
     return {"run_id": rid, "stages": rows, "plan_status": plan_status, "video": vid,
-            "renders": [{"file": n, "qa": qas.get(n)} for n in outs], "next": nxt}
+            "renders": [{"file": n, "qa": qas.get(n)} for n in outs], "next": nxt,
+            "style_signals": style_present}
 
 
 def main(argv=None):
@@ -64,6 +66,8 @@ def main(argv=None):
     for n, h in [("normalize", "2 정규화"), ("score", "3 점수화"), ("analyze", "4a 근거 팩"),
                  ("validate", "6 규칙 검사"), ("status", "진행 상황")]:
         add(n, help=h)
+    sg = add("style", help="4 보조 · 유행 스타일 신호(템포·자막·음악·TTS·썸네일) 저장, 선택 단계")
+    sg.add_argument("--path", required=True, help="vidIQ 등으로 모은 style_signals JSON 경로")
     r = add("review", help="6 plan-validator 검토 합치기")
     r.add_argument("--file", required=True)
     rp = add("report", help="YouTubeReport 생성")
@@ -110,6 +114,8 @@ def main(argv=None):
             res = score.run(_rid(a))
         elif a.cmd == "analyze":
             res = analyze.run(_rid(a))
+        elif a.cmd == "style":
+            res = style_signals.run(_rid(a), a.path)
         elif a.cmd == "validate":
             res = validate.run(_rid(a))
         elif a.cmd == "review":

@@ -17,6 +17,7 @@ allowed-tools: Read, Write, Edit, Bash(python -m yt_pipeline *), Bash(python -m 
 | 2 | 정규화 | 코드 | (data 에 포함) | 02_normalized | 별칭 후보 검토 |
 | 3 | 점수화 | 코드 | (data 에 포함) | 03_scores | |
 | 4 | 분석 | 코드 + trend-analyst | (data 에 포함) → 에이전트 | 04_evidence, 04_analysis | 주제 선택 확인 |
+| 4* | 유행 스타일 신호(선택) | 에이전트가 vidIQ로 관찰 → 코드가 저장 | `style --path FILE` | 04_style_signals | 영상당 크레딧 호출 전 몇 건 볼지 승인 |
 | 5 | 기획안 | plan-writer | 에이전트 | 05_plan.json/.md | |
 | 6 | 검증 | 코드 + plan-validator | `validate` → 에이전트 → `review` | 06_validation | **기획안 승인** |
 | 6b | 썸네일 | 코드 + 이미지 생성 API | `thumbnail` | 05_thumbnails/ | API 호출 비용 승인, 썸네일 선택 |
@@ -36,9 +37,24 @@ python -m yt_pipeline data --source sample                 # 연습용 가짜 �
 - **vidIQ MCP 가 연결돼 있으면** (AGENTS.md 규칙 4 — 공식 허용 소스): 수집 범위를 넓히고 싶을 때(타 채널 비교, 다른 게임 확장, 같은 게임 내 더 넓은 키워드 등) `AskUserQuestion` 으로 방향을 먼저 고르게 한다. 고른 방향대로 `vidiq_trending_videos`·`vidiq_outliers`·`vidiq_youtube_search` 를 호출해 결과를 간단형 `{"items":[{video_id,title,channel_id,channel_title,views,likes,comments,duration_sec,published_at,tags,channel_avg_views}]}` 로 `data/raw/` 에 저장한 뒤 `--source file` 로 넣는다(터미널 입력 불필요, 에이전트가 직접 수행). 크레딧이 드는 호출은 먼저 사용자에게 묻는다.
 - 정규화 결과의 `alias_candidates` 는 사용자에게 보여 주고, 승인한 것만 `config/alias_dictionary.json` 에 추가한다. 추가했다면 `normalize → score → analyze` 를 다시 실행.
 
+## 4*. 유행 스타일 신호 수집 (선택, vidIQ)
+
+인기 쇼츠의 **컷 템포·자막 스타일·음악 분위기·TTS 톤·썸네일 구성**을 모아서 기획·편집·썸네일에 참고하고 싶을 때 쓴다. YouTube Data API는 조회수 같은 숫자만 주고 이런 스타일 정보는 주지 않으므로, vidIQ 공식 연결 도구로 에이전트가 직접 관찰한다(AGENTS.md 규칙4·9).
+
+1. 먼저 후보 영상을 고른다 — `vidiq_trending_videos(videoFormat:"short", titleQuery:"<주제>")` 또는 `vidiq_outliers(contentType:"short", keyword:"<주제>")` 로 상위 몇 개를 받는다(각 5크레딧).
+2. **크레딧 승인**: 몇 건을 자세히 볼지(`config/pipeline.json` → `style_signals.max_videos_per_batch`, 기본 5건) `AskUserQuestion` 으로 먼저 사용자에게 확인한다. 영상 1건당 `vidiq_watch_shortform_content` 10크레딧 — 총 예상 비용을 알려주고 진행 여부를 물은 뒤에만 호출한다(AGENTS.md "사람이 정할 것": 생성 크레딧·API 비용 승인).
+3. 승인받은 건수만큼 `vidiq_watch_shortform_content(url)` 호출(`mcpJobId` 를 `vidiq_job_poll` 로 완료까지 기다림) → 장면별 설명에서 컷 길이·장면 수·자막 위치/글씨체·음악 분위기·내레이션 톤을 **패턴으로만** 요약한다(실제 프레임·음성을 가져오지 않는다, 규칙9).
+4. 썸네일 스타일은 `vidiq_similar_thumbnails(description 또는 videoId)`·`vidiq_title_thumbnail_wins(summary:"<주제>")` 로 구도·색감·문구 배치 패턴을 모은다(각 5크레딧, 역시 사전 승인).
+5. 모은 내용을 `{"style_signals":[{video_ref, evidence_refs, cut_tempo?, caption_style?, music_style?, tts_style?, thumbnail_style?}], "credits_used": N}` 형식으로 `data/raw/style_YYYYMMDD.json` 에 저장하고:
+   ```bash
+   python -m yt_pipeline style --run <id> --path data/raw/style_YYYYMMDD.json
+   ```
+   저장되면 `runs/<id>/04_style_signals.json` 이 생긴다. 각 항목은 `evidence_refs`(예: `vidiq_watch:<video_id>`)를 반드시 달아서, 나중에 plan-writer/script-writer가 "근거 없이 지어낸 스타일"이 아니라 실제로 관찰한 패턴임을 추적할 수 있게 한다.
+6. 이 파일이 있으면 trend-analyst·plan-writer가 읽어 기획·대본·BGM 선택·자막 스타일 제안에 참고한다. 없어도 파이프라인은 그대로 돌아간다(선택 단계).
+
 ## 4b. 분석 → 5. 기획안 → 6. 검증 (에이전트 루프)
 
-1. **trend-analyst** 에이전트에게 run_id 전달 → `04_analysis.json`.
+1. **trend-analyst** 에이전트에게 run_id 전달 → `04_analysis.json`. `04_style_signals.json` 이 있으면 같이 전달해 템포·자막·음악 패턴도 분석에 반영하게 한다.
    사용자에게 고른 주제·각도 후보를 보여 주고 확인받는다(다른 주제를 원하면 analysis 의 selected_topic_id 만 바꿔 다시).
 2. **plan-writer** → `05_plan.json`. 에이전트가 `validate` 의 errors 가 빌 때까지 고친다.
 3. **plan-validator** (독립 검토) → `review --file`.

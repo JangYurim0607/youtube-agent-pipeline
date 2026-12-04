@@ -21,6 +21,7 @@ FILES = {
     "scores": "03_scores.json",
     "evidence": "04_evidence.json",      # 코드가 만든 분석 근거 팩
     "analysis": "04_analysis.json",      # trend-analyst 에이전트의 해석
+    "style": "04_style_signals.json",    # 유행 템포·자막·음악·TTS·썸네일 스타일 신호 (선택)
     "plan": "05_plan.json",              # plan-writer 에이전트의 기획안
     "plan_md": "05_plan.md",
     "validation": "06_validation.json",  # 규칙 검사 + plan-validator 검토

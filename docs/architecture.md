@@ -11,7 +11,7 @@
 | 1 수집 | 코드 | `collect` | YouTube Data API v3, 다른 도구 결과 파일(vidIQ MCP 등) | `01_raw.json` / raw_snapshots |
 | 2 정규화 | 코드 | `normalize` | 별칭 사전 `config/alias_dictionary.json` | `02_normalized.json` / videos, channels |
 | 3 점수화 | 코드 | `score` | 계산 코드만 사용, LLM 없음 | `03_scores.json` / topic_scores |
-| 4 분석 | 코드가 근거 팩을 만들고, trend-analyst가 해석 | `analyze` | Claude (서브에이전트) | `04_evidence.json`, `04_analysis.json` / analyses |
+| 4 분석 | 코드가 근거 팩을 만들고, trend-analyst가 해석. 유행 템포·자막·음악·TTS·썸네일 스타일(선택)은 vidIQ로 에이전트가 모아 코드가 검증·저장 | `analyze`, `style` | Claude (서브에이전트), vidIQ MCP(watch_shortform_content 등, 크레딧 — 사람 승인 후) | `04_evidence.json`, `04_style_signals.json`, `04_analysis.json` / analyses |
 | 5 기획안 | plan-writer가 쓰고, 규칙 검사 코드와 plan-validator가 검토. 썸네일은 이미지 생성 API | `validate`, `review`, `thumbnail` | Claude, OpenAI Images API, FFmpeg | `05_plan.json`, `05_thumbnails/` / plans, thumbnails |
 | 6 성과 기록 | 코드가 기록하고, performance-analyst가 해석 | `perf` | YouTube Data API v3 | `performance/` / uploads, performance, score_weights |
 

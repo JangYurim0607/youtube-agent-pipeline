@@ -29,13 +29,19 @@ def run(run_id: str) -> Dict:
     scores, evidence = read_stage(run_id, "scores"), read_stage(run_id, "evidence")
     norm = read_stage(run_id, "normalized")
     vids = {v["video_id"] for v in norm["videos"]}
+    style_ids = None
+    if (run_dir(run_id) / FILES["style"]).exists():
+        style = read_stage(run_id, "style")
+        style_ids = {item["video_ref"]["video_id"] for item in style.get("style_signals", [])
+                     if isinstance(item.get("video_ref"), dict) and item["video_ref"].get("video_id")}
     plan = read_stage(run_id, "plan")
     prev = _load_prev(run_id)
 
     analysis_check = None
     if (run_dir(run_id) / FILES["analysis"]).exists():
-        analysis_check = check_analysis(read_stage(run_id, "analysis"), scores, evidence, vids)
-    rule = check_plan(plan, cfg, scores, evidence, vids, is_sample=norm.get("is_sample", False))
+        analysis_check = check_analysis(read_stage(run_id, "analysis"), scores, evidence, vids, style_ids)
+    rule = check_plan(plan, cfg, scores, evidence, vids, is_sample=norm.get("is_sample", False),
+                       style_ids=style_ids)
 
     h = _hash(plan)
     attempts = prev.get("attempts", 0) + (1 if prev.get("plan_hash") != h else 0)

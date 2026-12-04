@@ -10,9 +10,9 @@ import uuid
 
 import pytest
 
-from yt_pipeline import analyze, collect, normalize, performance, qa, score, validate, video
+from yt_pipeline import analyze, collect, normalize, performance, qa, score, style_signals, validate, video
 from yt_pipeline.common import ROOT, RUNS_DIR, load_config, read_json, run_dir, write_json
-from yt_pipeline.plan_rules import check_analysis, check_plan, find_predictions
+from yt_pipeline.plan_rules import check_analysis, check_plan, find_predictions, resolve_ref
 
 EX = ROOT / "docs" / "examples"
 HAS_FF = shutil.which("ffmpeg") and shutil.which("ffprobe")
@@ -52,6 +52,44 @@ def test_data_stages(rid):
     assert any("샘플" in q for q in ev["data_quality"])
     # 같은 데이터 → 같은 점수 (재현성)
     assert score.score_topics(norm["videos"], normalize.AliasStore(), load_config()["score"]) == scores["topics"]
+
+
+def test_style_signals_collect_file(tmp_path, rid):
+    good = {
+        "style_signals": [
+            {"video_ref": {"video_id": "abc123", "url": "https://youtu.be/abc123"},
+             "evidence_refs": ["vidiq_watch:abc123"],
+             "caption_style": {"position": "하단 중앙", "size_desc": "크게"}},
+        ],
+        "credits_used": 10,
+    }
+    p = tmp_path / "style.json"
+    write_json(p, good)
+    out = style_signals.run(rid, str(p))
+    assert out["count"] == 1
+    saved = read_json(run_dir(rid) / "04_style_signals.json")
+    assert saved["style_signals"][0]["video_ref"]["video_id"] == "abc123"
+    assert saved["credits_used"] == 10
+
+
+@pytest.mark.parametrize("bad,msg", [
+    ({"style_signals": []}, "비어"),
+    ({"style_signals": [{"video_ref": {"video_id": "x"}}]}, "evidence_refs"),
+    ({"style_signals": [{"evidence_refs": ["vidiq_watch:x"]}]}, "video_ref"),
+    ({"style_signals": [{"video_ref": {"video_id": "x"}, "evidence_refs": ["vidiq_watch:x"]}]},
+     "최소 하나"),
+])
+def test_style_signals_rejects_bad_shape(tmp_path, bad, msg):
+    p = tmp_path / "bad.json"
+    write_json(p, bad)
+    with pytest.raises(style_signals.StyleSignalsError, match=msg):
+        style_signals.collect_file(str(p))
+
+
+def test_resolve_ref_style_prefix():
+    assert resolve_ref("style:abc", {}, style_ids={"abc"})
+    assert not resolve_ref("style:abc", {}, style_ids={"xyz"})
+    assert not resolve_ref("style:abc", {})  # style_ids 없으면 항상 False
 
 
 def test_example_plan_passes_rules(rid):
