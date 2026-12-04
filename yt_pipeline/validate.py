@@ -12,7 +12,7 @@ from typing import Dict, Optional
 from .common import (FILES, load_config, read_json, read_stage, run_dir, trace, write_json, write_stage)
 from .plan_rules import check_analysis, check_plan, plan_to_markdown
 
-MAX_REVISIONS = 2
+MAX_REVISIONS = 20
 
 
 def _hash(plan: Dict) -> str:

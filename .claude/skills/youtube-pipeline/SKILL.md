@@ -33,7 +33,7 @@ python -m yt_pipeline data --source file --path data/raw/vidiq_20261119.json   #
 python -m yt_pipeline data --source sample                 # 연습용 가짜 데이터
 ```
 - 출력의 `run_id` 를 이후 모든 단계에 쓴다.
-- **vidIQ MCP 가 연결돼 있으면**: `vidiq_trending_videos`·`vidiq_outliers` 결과를 간단형 `{"items":[{video_id,title,channel_id,channel_title,views,likes,comments,duration_sec,published_at,tags,channel_avg_views}]}` 로 `data/raw/` 에 저장한 뒤 `--source file` 로 넣는다. 크레딧이 드는 호출은 먼저 사용자에게 묻는다.
+- **vidIQ MCP 가 연결돼 있으면** (AGENTS.md 규칙 4 — 공식 허용 소스): 수집 범위를 넓히고 싶을 때(타 채널 비교, 다른 게임 확장, 같은 게임 내 더 넓은 키워드 등) `AskUserQuestion` 으로 방향을 먼저 고르게 한다. 고른 방향대로 `vidiq_trending_videos`·`vidiq_outliers`·`vidiq_youtube_search` 를 호출해 결과를 간단형 `{"items":[{video_id,title,channel_id,channel_title,views,likes,comments,duration_sec,published_at,tags,channel_avg_views}]}` 로 `data/raw/` 에 저장한 뒤 `--source file` 로 넣는다(터미널 입력 불필요, 에이전트가 직접 수행). 크레딧이 드는 호출은 먼저 사용자에게 묻는다.
 - 정규화 결과의 `alias_candidates` 는 사용자에게 보여 주고, 승인한 것만 `config/alias_dictionary.json` 에 추가한다. 추가했다면 `normalize → score → analyze` 를 다시 실행.
 
 ## 4b. 분석 → 5. 기획안 → 6. 검증 (에이전트 루프)
@@ -62,7 +62,13 @@ python -m yt_pipeline data --source sample                 # 연습용 가짜 �
 
 편집 세부 규칙은 `/video-edit` 스킬. 순서만 요약:
 1. **script-writer** → `07_video/script.json` + `video timing` (음성 없으면 길이 추정).
-2. 내레이션: 사용자가 녹음하거나 TTS(예: ElevenLabs MCP — 호출마다 과금, 먼저 승인)로 `07_video/voice/<id>.wav` 를 만든다. 만든 뒤 `video timing` 다시.
+2. 내레이션: 사용자가 직접 녹음하거나, vidIQ 보이스오버로 만든다. **터미널 입력을 사용자에게 요구하지 않는다** — 아래 순서로 에이전트가 끝까지 처리:
+   a. `vidiq_voiceover_list_voices(language:"ko")` 로 한국어 보이스 목록을 받아 `AskUserQuestion` 으로 사용자에게 고르게 한다(미리듣기 URL 포함, 과금 전 선택).
+   b. script.json 의 각 줄 `say` 를 모아 `vidiq_voiceover_generate(voiceId, scriptLines:[...], output:"url_and_audio")` 호출 — 한 번에 과금(글자수 기준), 호출 전 사용자에게 알린다. 응답의 `lines[].audioUrl`/`startSeconds`/`durationSeconds` 를 기록해 둔다.
+   c. **중요**: vidIQ 오디오 URL(`assets.vidiq.com`)은 이 세션의 Bash/device_bash 네트워크 정책상 직접 다운로드가 막혀 있다. 대신 Claude in Chrome(`mcp__claude-in-chrome__*`, 사용자의 실제 브라우저)으로 전체 오디오 URL(`result.audioUrl`, 줄별이 아닌 합본)을 새 탭에 열고 `javascript_tool` 로 `<a download>` 클릭을 실행해 사용자의 실제 Downloads 폴더에 저장한다. 빌트인 브라우저(Claude_Browser)는 네트워크는 열리지만 다운로드가 실제 Downloads 에 안 남을 수 있으니 Chrome 을 쓴다.
+   d. `device_stage_files` 로 그 mp3 를 작업공간에 가져와 mp4/wav 로 변환한 뒤, (b)에서 기록한 각 줄의 `startSeconds`/`durationSeconds` 로 ffmpeg `-ss/-t` 잘라 `07_video/voice/<id>.wav` 14개(또는 줄 수만큼)로 만든다. 사람이 직접 자르거나 들을 필요 없음.
+   e. `video timing` 다시 실행해 길이를 확인하고, 기획안 목표 길이와 20% 넘게 차이 나면 `AskUserQuestion` 으로 그대로 진행할지 pause 를 줄일지 선택지로 묻는다(코드가 바로 경고를 준다).
+   CREDITS.txt 에는 실제 쓴 보이스 이름과 "상업적 이용 조건은 vidIQ 요금제에 따라 다를 수 있어 사람이 확인 필요"를 적는다(저작권 확인은 사람 몫, AGENTS.md 참고).
 3. 클립: shot_list 대로 `clips/<shot>.mp4` 를 사용자가 녹화해 넣는다(AI 생성 클립은 크레딧 승인 후).
 4. `edit.draft.json` 을 보고 in/out·crop_x·BGM 을 정해 `edit.json` 으로 저장 → `video check` → **edit.json 을 보여 주고 승인**.
 5. `video render --plan-only` 로 명령 확인 → `video render` (720p 프리뷰).

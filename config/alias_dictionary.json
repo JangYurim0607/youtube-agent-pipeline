@@ -20,7 +20,25 @@
     {"topic_id": "pressure", "name_en": "Pressure", "name_ko": "프레셔",
      "aliases": ["pressure roblox", "프레셔"]},
     {"topic_id": "build_a_boat", "name_en": "Build A Boat For Treasure", "name_ko": "보물을 위해 배를 만드세요",
-     "aliases": ["build a boat", "buildaboat", "배 만들기", "보물을 위해 배를"]}
+     "aliases": ["build a boat", "buildaboat", "배 만들기", "보물을 위해 배를"]},
+    {"topic_id": "steal_an_egg", "name_en": "Steal an Egg", "name_ko": "알 훔치기",
+     "aliases": ["steal an egg", "stealanegg", "steal a egg", "roba un huevo", "robaunhuevo", "알 훔치기", "알훔치기"]},
+    {"topic_id": "fisch", "name_en": "Fisch", "name_ko": "피쉬",
+     "aliases": ["fisch", "피쉬"]},
+    {"topic_id": "blade_ball", "name_en": "Blade Ball", "name_ko": "블레이드 볼",
+     "aliases": ["blade ball", "bladeball", "블레이드볼", "블레이드 볼"]},
+    {"topic_id": "dress_to_impress", "name_en": "Dress to Impress", "name_ko": "드레스 투 임프레스",
+     "aliases": ["dress to impress", "dresstoimpress", "드레스투임프레스", "드레스 투 임프레스"]},
+    {"topic_id": "pet_simulator", "name_en": "Pet Simulator 99", "name_ko": "펫 시뮬레이터",
+     "aliases": ["pet simulator", "petsimulator", "펫시뮬레이터", "펫 시뮬레이터"]},
+    {"topic_id": "murder_mystery_2", "name_en": "Murder Mystery 2", "name_ko": "살인마 미스터리",
+     "aliases": ["murder mystery 2", "murdermystery2", "mm2", "살인마 미스터리", "머더미스터리"]},
+    {"topic_id": "jailbreak", "name_en": "Jailbreak", "name_ko": "제일브레이크",
+     "aliases": ["jailbreak", "제일브레이크", "제일 브레이크"]},
+    {"topic_id": "bloxburg", "name_en": "Welcome to Bloxburg", "name_ko": "블록스버그",
+     "aliases": ["bloxburg", "welcome to bloxburg", "블록스버그"]},
+    {"topic_id": "da_hood", "name_en": "Da Hood", "name_ko": "다 후드",
+     "aliases": ["da hood", "dahood", "다후드", "다 후드"]}
   ],
   "generic_words": ["roblox", "로블록스", "로블", "shorts", "쇼츠", "숏츠", "게임", "game", "funny", "meme", "밈"]
 }

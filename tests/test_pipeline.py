@@ -98,8 +98,8 @@ def test_validation_loop_and_revision_limit(rid):
     write_json(d / "rv.json", {"passed": True, "issues": []})
     validate.merge_review(rid, str(d / "rv.json"))
     assert read_json(d / "06_validation.json")["status"] == "validated"
-    # 실패하는 기획안을 3번(첫 제출 + 수정 2회) 내면 needs_review
-    for i in range(3):
+    # 실패하는 기획안을 (첫 제출 + 수정 MAX_REVISIONS 회) 내면 needs_review
+    for i in range(validate.MAX_REVISIONS + 1):
         bad = dict(plan, titles=["a" * 10, "b" * 10, "c 조회수 %d만 나올 것" % (i + 1)])
         write_json(d / "05_plan.json", bad)
         validate.run(rid)

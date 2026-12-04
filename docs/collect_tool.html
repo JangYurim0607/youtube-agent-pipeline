@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>YouTube 수집 도구 (01_raw.json)</title>
+<style>
+  body { font-family: -apple-system, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; background:#111; color:#eee; }
+  h1 { font-size: 18px; }
+  input[type=password] { width: 100%; padding: 8px; font-size: 14px; box-sizing: border-box; }
+  button { margin-top: 12px; padding: 10px 16px; font-size: 14px; cursor: pointer; }
+  #log { white-space: pre-wrap; font-family: monospace; font-size: 12px; margin-top: 16px; background:#000; color:#9f9; padding: 12px; border-radius: 6px; max-height: 300px; overflow:auto; }
+  #dl { display:none; }
+</style>
+</head>
+<body>
+<h1>YouTube Data API 수집 (로블록스 쇼츠 파이프라인용)</h1>
+<p>API 키를 아래에 붙여넣고 "수집 시작"을 누르세요. 키는 이 페이지 밖으로 전송되지 않고,
+브라우저에서 직접 YouTube Data API v3로만 요청을 보냅니다.</p>
+<input type="password" id="key" placeholder="YouTube Data API 키 붙여넣기 (cmd+V)">
+<br>
+<button id="go">수집 시작</button>
+<button id="dl">01_raw.json 다운로드</button>
+<div id="log">대기 중...</div>
+
+<script>
+const REGION = "KR";
+const CATEGORY = "20";
+const MAX_RESULTS = 50;
+const KEYWORDS = ["로블록스", "roblox"];
+const SEARCH_DAYS = 7;
+const API = "https://www.googleapis.com/youtube/v3/";
+
+const logEl = document.getElementById('log');
+function log(s) { logEl.textContent += "\n" + s; logEl.scrollTop = logEl.scrollHeight; }
+
+async function get(endpoint, params, key) {
+  const q = new URLSearchParams({ ...params, key });
+  const url = API + endpoint + "?" + q.toString();
+  const r = await fetch(url);
+  const j = await r.json();
+  if (!r.ok) {
+    const msg = (j.error && j.error.message) || JSON.stringify(j);
+    throw new Error(endpoint + " " + r.status + ": " + msg.replaceAll(key, "***"));
+  }
+  return j;
+}
+
+function chunks(arr, n) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n));
+  return out;
+}
+
+let resultData = null;
+
+document.getElementById('go').onclick = async () => {
+  const key = document.getElementById('key').value.trim();
+  if (!key) { log("키를 먼저 붙여넣으세요."); return; }
+  document.getElementById('go').disabled = true;
+  logEl.textContent = "";
+  try {
+    const ids = [];
+    const signals = [];
+
+    log("1/4 인기 차트(게임 카테고리) 수집...");
+    const pop = await get("videos", { part: "id", chart: "mostPopular", regionCode: REGION,
+      videoCategoryId: CATEGORY, maxResults: MAX_RESULTS }, key);
+    (pop.items || []).forEach((it, i) => {
+      ids.push(it.id);
+      signals.push({ video_id: it.id, list: "mostPopular", rank: i + 1 });
+    });
+    log("  -> " + (pop.items || []).length + "개");
+
+    const after = new Date(Date.now() - SEARCH_DAYS * 86400000).toISOString().replace(/\.\d+Z$/, "Z");
+    for (const kw of KEYWORDS) {
+      log("2/4 키워드 검색: " + kw);
+      const res = await get("search", { part: "id", q: kw, type: "video", order: "viewCount",
+        publishedAfter: after, regionCode: REGION, videoDuration: "short", maxResults: MAX_RESULTS }, key);
+      (res.items || []).forEach((it, i) => {
+        const vid = it.id.videoId;
+        ids.push(vid);
+        signals.push({ video_id: vid, list: "search:" + kw, rank: i + 1 });
+      });
+      log("  -> " + (res.items || []).length + "개");
+    }
+
+    const uniq = [...new Set(ids)];
+    log("3/4 영상 상세 (" + uniq.length + "개, " + chunks(uniq, 50).length + "회 호출)...");
+    let items = [];
+    for (const part of chunks(uniq, 50)) {
+      const res = await get("videos", { part: "snippet,statistics,contentDetails", id: part.join(",") }, key);
+      items = items.concat(res.items || []);
+    }
+    log("  -> " + items.length + "개");
+
+    const chIds = [...new Set(items.map(it => it.snippet.channelId))];
+    log("4/4 채널 통계 (" + chIds.length + "개)...");
+    const channels = {};
+    for (const part of chunks(chIds, 50)) {
+      const res = await get("channels", { part: "statistics,snippet", id: part.join(",") }, key);
+      (res.items || []).forEach(ch => {
+        channels[ch.id] = { title: (ch.snippet && ch.snippet.title) || "", ...(ch.statistics || {}) };
+      });
+    }
+    log("  -> " + Object.keys(channels).length + "개");
+
+    resultData = {
+      collected_at: new Date().toISOString(),
+      source: "api",
+      is_sample: false,
+      params: { region: REGION, category: CATEGORY, keywords: KEYWORDS, search_days: SEARCH_DAYS },
+      items, channels, list_signals: signals
+    };
+
+    log("\n완료. 아래 '다운로드' 버튼을 눌러 01_raw.json 을 저장하세요.");
+    document.getElementById('dl').style.display = 'inline-block';
+  } catch (e) {
+    log("오류: " + e.message);
+  } finally {
+    document.getElementById('go').disabled = false;
+  }
+};
+
+document.getElementById('dl').onclick = () => {
+  if (!resultData) return;
+  const blob = new Blob([JSON.stringify(resultData, null, 2)], { type: "application/json" });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = "01_raw.json";
+  a.click();
+};
+</script>
+</body>
+</html>

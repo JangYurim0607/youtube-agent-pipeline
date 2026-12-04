@@ -35,7 +35,7 @@ performance/                업로드 영상 ↔ 기획안 연결, 성과 기록
 1. 순서를 지킨다. 앞 단계 파일이 없으면 다음 단계를 하지 않는다. `python -m yt_pipeline status` 로 확인한다.
 2. 숫자는 코드가, 해석은 에이전트가 맡는다. 점수·배수·중앙값은 `03_scores.json`·`04_evidence.json` 의 값을 그대로 옮긴다. 새 숫자를 만들지 않는다. 모든 주장에는 `evidence_refs`(예: `evidence.topics.doors.duration_buckets`, `video:<id>`)를 단다.
 3. 점수는 정렬 참고용이다. 조회수·구독·반응을 예측하는 표현("떡상할 것", "100만 나올 것")을 쓰지 않는다. 규칙 검사가 막는다.
-4. 데이터는 공식 YouTube Data API v3 또는 사람이 저장한 파일만 쓴다. 스크래핑·로그인 우회를 하지 않는다. 샘플 데이터(`is_sample: true`)로 만든 기획은 연습용으로만 쓴다.
+4. 데이터는 공식 YouTube Data API v3, 사람이 저장한 파일, 또는 연결된 vidIQ 공식 API(세션에 연결된 vidIQ MCP 도구 — outliers/trending_videos/youtube_search/trend_categories 등)만 쓴다. vidIQ는 로블록스 외 게임·경쟁 채널·트렌드 검색처럼 YouTube Data API 만으로는 넓히기 어려운 수집 범위를 보완하는 용도다. 스크래핑·로그인 우회를 하지 않는다. 샘플 데이터(`is_sample: true`)로 만든 기획은 연습용으로만 쓴다.
 5. `edit.json` 한 파일이 편집 기준이다. 에이전트는 이 파일을 고치고, FFmpeg 은 이 파일대로만 실행한다. 수정은 값 하나 단위로 한다.
 6. 계획 먼저, 렌더는 나중. 렌더 전에 `video render --plan-only` 로 명령을 보여 주고 승인을 받는다. 프리뷰(720p) → 검수 → 승인 → 최종 순서. 코드가 순서를 강제한다.
 7. 한 번에 한 가지만 고친다(컷·자막·색·음악을 한 요청에 섞지 않는다).
