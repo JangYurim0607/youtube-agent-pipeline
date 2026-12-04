@@ -328,6 +328,29 @@ def test_shot_frames(rid):
         assert out["frames"]
         for f in out["frames"]:
             assert (ROOT / f["frame"]).exists()
+
+        # edit.json 이 edit.draft.json 보다 나중에(다른 클립으로) 확정된 경우,
+        # shot_frames 는 확정본(edit.json)을 따라가야 한다 — draft 는 사람이 edit.json 을
+        # 승인한 뒤 클립을 바꿔도(_v2 등) 갱신되지 않을 수 있어서다.
+        clip2 = ROOT / "clips" / "pytest_shot_sf_v2.mp4"
+        created2 = not clip2.exists()
+        if created2:
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=20",
+                            "-c:v", "libx264", "-preset", "ultrafast", str(clip2)], check=True)
+        try:
+            draft = read_json(vd / "edit.draft.json")
+            final = read_json(vd / "edit.draft.json")  # start from a copy of the draft
+            for t in final["timeline"]:
+                t["clip"] = "clips/pytest_shot_sf_v2.mp4"
+            write_json(vd / "edit.json", final)
+            out2 = video.shot_frames(rid)
+            assert out2["frames"]
+            for f in out2["frames"]:
+                assert f["clip"] == "clips/pytest_shot_sf_v2.mp4"
+        finally:
+            if created2:
+                clip2.unlink()
+            (vd / "edit.json").unlink(missing_ok=True)
     finally:
         if created:
             clip.unlink()

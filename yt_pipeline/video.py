@@ -218,14 +218,18 @@ def _style_tempo_note(run_id: str, timeline: List[Dict]) -> Optional[str]:
 
 
 def shot_frames(run_id: str) -> Dict:
-    """edit.draft.json(없으면 edit.json)의 각 샷에서 중간 지점 프레임을 뽑아 둔다.
+    """edit.json(없으면 edit.draft.json)의 각 샷에서 중간 지점 프레임을 뽑아 둔다.
 
     video-producer 에이전트가 crop_x·전환을 제안할 때 실제 화면을 보고 판단하도록 돕는 보조 단계다
     (코드가 프레임을 뽑고, 에이전트가 내용을 본다 — AGENTS.md 규칙2). 크롭·컷 값을 여기서 정하지 않는다.
+
+    edit.json 이 편집의 유일한 기준이므로(규칙5) 있으면 그걸 우선 쓴다 — edit.draft.json 은 아직
+    사람 승인 전 초안이거나, 이미 edit.json 으로 확정된 뒤에는 클립이 바뀌어도(_v2 등) 갱신되지
+    않는 경우가 있어 오래된 클립을 가리킬 수 있다.
     """
     ff.require()
     d = vdir(run_id)
-    src = d / "edit.draft.json" if (d / "edit.draft.json").exists() else d / "edit.json"
+    src = d / "edit.json" if (d / "edit.json").exists() else d / "edit.draft.json"
     if not src.exists():
         raise FileNotFoundError("edit.draft.json/edit.json 이 없습니다. 먼저 video timing 을 실행하세요.")
     edit = read_json(src)
