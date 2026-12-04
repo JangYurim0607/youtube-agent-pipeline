@@ -7,7 +7,7 @@ allowed-tools: Read, Write, Edit, Bash(python -m yt_pipeline video *), Bash(pyth
 # 영상 편집
 
 1. `ffprobe` 로 `clips/` 의 모든 클립 규격(해상도·fps·길이·코덱·오디오 유무)을 표로 보고한다.
-2. `edit.json` 을 작성하고 승인을 받는다 (`runs/<id>/07_video/edit.draft.json` 에서 시작).
+2. `edit.json` 을 작성하고 승인을 받는다 (`runs/<id>/07_video/edit.draft.json` 에서 시작). `04_style_brief.json` 이 있으면 초안에 `_style_brief_note`(코드가 계산한 유행 평균 컷 길이 대비 이 초안의 평균 컷 길이 비교)가 같이 들어 있다 — 이건 참고 숫자일 뿐이고, 장면을 쪼갤지 합칠지는 컷 리듬 최종 판단이라 사람 몫이다(AGENTS.md "사람이 정할 것"). 이 노트를 사람에게 보여주고 반영 여부를 물은 뒤 edit.json 에 반영한다. 에이전트가 임의로 컷을 쪼개 넣지 않는다.
 3. 720p 프리뷰를 먼저 렌더한다: `python -m yt_pipeline video render --run <id>`
 4. 검수(qa-reviewer) PASS + 사용자 승인 후 최종 렌더: `--final` → `output/final_vN.mp4`
 5. 원본 `clips/` 는 수정하지 않는다. 결과는 버전을 올려 저장한다(코드가 자동으로 _v2, _v3).

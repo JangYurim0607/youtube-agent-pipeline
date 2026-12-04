@@ -186,11 +186,35 @@ def _edit_draft(run_id: str, caps: List[Dict], total: float, has_voice: bool) ->
     except FileNotFoundError:
         plan_id = None
     d = vdir(run_id)
-    return {"plan_id": plan_id, "output": {"size": vcfg["final"]["size"], "fps": vcfg["final"]["fps"]},
-            "timeline": timeline, "captions": rel(d / "subs.ass"),
-            "voice": rel(d / "voice.wav") if has_voice else None, "clip_audio": 0.0,
-            "bgm": None, "_note": "clip 의 in/out 을 실제 장면에 맞춰 고친다. out−in 합계가 timing 의 total 과 같아야 한다. "
-                                  "BGM 은 {\"file\":\"audio/xxx.mp3\",\"volume\":0.25,\"fade_out\":1.0,\"duck\":true} 형식, 출처는 CREDITS.txt"}
+    out = {"plan_id": plan_id, "output": {"size": vcfg["final"]["size"], "fps": vcfg["final"]["fps"]},
+           "timeline": timeline, "captions": rel(d / "subs.ass"),
+           "voice": rel(d / "voice.wav") if has_voice else None, "clip_audio": 0.0,
+           "bgm": None, "_note": "clip 의 in/out 을 실제 장면에 맞춰 고친다. out−in 합계가 timing 의 total 과 같아야 한다. "
+                                 "BGM 은 {\"file\":\"audio/xxx.mp3\",\"volume\":0.25,\"fade_out\":1.0,\"duck\":true} 형식, 출처는 CREDITS.txt"}
+    style_note = _style_tempo_note(run_id, timeline)
+    if style_note:
+        out["_style_brief_note"] = style_note
+    return out
+
+
+def _style_tempo_note(run_id: str, timeline: List[Dict]) -> Optional[str]:
+    """있으면 04_style_brief.json 의 컷 템포와 이 초안의 평균 컷 길이를 비교해 참고용 문구만 남긴다.
+
+    컷 리듬·타이밍의 최종 판단은 사람 몫(AGENTS.md "사람이 정할 것")이므로 timeline 을 고치지 않고,
+    사람이 edit.json 을 다듬을 때 참고할 숫자 비교만 보여 준다.
+    """
+    try:
+        brief = read_stage(run_id, "style_brief")
+    except FileNotFoundError:
+        return None
+    med = (brief.get("cut_tempo") or {}).get("median_avg_cut_sec")
+    if not med or not timeline:
+        return None
+    draft_total = sum(max(0.0, s["out"] - s["in"]) for s in timeline)
+    draft_avg = round(draft_total / len(timeline), 2) if timeline else 0.0
+    return ("참고(결정은 사람 몫): 유행 쇼츠 평균 컷 길이 %.1f초(style_brief.cut_tempo.median_avg_cut_sec, 표본 %d건) "
+            "대비 이 초안의 평균 컷 길이는 %.1f초(샷 %d개). 차이가 크면 장면을 더 쪼개거나 합칠지 검토."
+            % (med, (brief.get("cut_tempo") or {}).get("sample_size", 0), draft_avg, len(timeline)))
 
 
 # ── edit.json 검사 ─────────────────────────────────────────

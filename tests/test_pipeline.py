@@ -226,6 +226,27 @@ def test_video_render_and_qa(rid, tmp_path):
             clip.unlink()
 
 
+def test_edit_draft_style_brief_note(rid):
+    _data(rid)
+    d = run_dir(rid)
+    shutil.copy(EX / "04_analysis.example.json", d / "04_analysis.json")
+    shutil.copy(EX / "05_plan.example.json", d / "05_plan.json")
+    write_json(d / "04_style_brief.json", {
+        "generated_at": "2026-01-01T00:00:00+00:00", "sample_size": 3,
+        "cut_tempo": {"median_avg_cut_sec": 1.5, "sample_size": 3, "evidence_refs": ["vidiq_watch:x"]},
+    })
+    vd = video.vdir(rid)
+    script = read_json(EX / "script.example.json")[:4]
+    for l in script:
+        l["shot"] = "pytest_shot"
+    write_json(vd / "script.json", script)
+    t = video.build_timing(rid)
+    assert "추정" in t["summary"]
+    draft = read_json(vd / "edit.draft.json")
+    assert "style_brief.cut_tempo.median_avg_cut_sec" in draft["_style_brief_note"]
+    assert "사람 몫" in draft["_style_brief_note"]
+
+
 @pytest.mark.skipif(not HAS_FF, reason="ffmpeg 없음")
 def test_export_premiere(rid):
     _data(rid)
