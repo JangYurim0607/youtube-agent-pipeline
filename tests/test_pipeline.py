@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 
-from yt_pipeline import analyze, collect, normalize, performance, qa, score, style_signals, validate, video
+from yt_pipeline import analyze, collect, normalize, performance, premiere_export, qa, score, style_signals, validate, video
 from yt_pipeline.common import ROOT, RUNS_DIR, load_config, read_json, run_dir, write_json
 from yt_pipeline.plan_rules import check_analysis, check_plan, find_predictions, resolve_ref
 
@@ -191,6 +191,47 @@ def test_video_render_and_qa(rid, tmp_path):
         assert qa.run(rid, f["output"])["failed"] == []
         # 다시 렌더하면 덮어쓰지 않고 버전이 올라간다
         assert video.render(rid, "preview")["output"].endswith("preview_v2.mp4")
+    finally:
+        if created:
+            clip.unlink()
+
+
+@pytest.mark.skipif(not HAS_FF, reason="ffmpeg 없음")
+def test_export_premiere(rid):
+    _data(rid)
+    d = run_dir(rid)
+    vd = video.vdir(rid)
+    clip = ROOT / "clips" / "pytest_premiere_shot.mp4"
+    created = not clip.exists()
+    if created:
+        clip.parent.mkdir(exist_ok=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=5",
+                        "-c:v", "libx264", "-preset", "ultrafast", str(clip)], check=True)
+    voice = vd / "voice.wav"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "sine=f=300:d=2.5",
+                    str(voice)], check=True)
+    try:
+        edit = {"plan_id": "pytest-plan", "output": {"size": "1080x1920", "fps": 30},
+                "timeline": [{"clip": "clips/pytest_premiere_shot.mp4", "in": 0.0, "out": 1.5,
+                              "crop_x": 0.3, "transition": "fadein"},
+                             {"clip": "clips/pytest_premiere_shot.mp4", "in": 1.5, "out": 2.5,
+                              "crop_x": 0.5, "transition": "cut"}],
+                "captions": None, "voice": video.rel(voice), "clip_audio": 0.0, "bgm": None}
+        write_json(vd / "edit.json", edit)
+        out = premiere_export.export(rid)
+        zip_path = ROOT / out["zip"]
+        assert zip_path.exists()
+        bundle = ROOT / out["bundle"]
+        xml = (bundle / "project.xml").read_text(encoding="utf-8")
+        assert "<xmeml version=\"5\">" in xml
+        assert xml.count("pytest_premiere_shot.mp4") >= 2  # 두 clipitem 모두 참조
+        assert "Basic Motion" in xml and "Opacity" in xml  # crop_x·fadein 반영
+        assert (bundle / "clips" / "pytest_premiere_shot.mp4").exists()
+        assert (bundle / "audio" / "voice.wav").exists()
+        assert (bundle / "README.txt").exists()
+        # 두 번째 내보내기는 버전이 올라간다
+        out2 = premiere_export.export(rid)
+        assert out2["zip"].endswith("premiere_v2.zip")
     finally:
         if created:
             clip.unlink()

@@ -3,7 +3,8 @@ import argparse
 import json
 import sys
 
-from . import analyze, collect, db, normalize, performance, qa, report, score, style_signals, thumbnail, validate, video
+from . import (analyze, collect, db, normalize, performance, premiere_export, qa, report, score,
+               style_signals, thumbnail, validate, video)
 from .common import FILES, latest_run_id, new_run_id, run_dir
 
 STAGES = [("raw", "1 수집", "collect"), ("normalized", "2 정규화", "normalize"), ("scores", "3 점수화", "score"),
@@ -80,7 +81,7 @@ def main(argv=None):
     dbp.add_argument("action", choices=["export", "push"])
 
     v = add("video", help="7 영상 생성")
-    v.add_argument("action", choices=["timing", "check", "render"])
+    v.add_argument("action", choices=["timing", "check", "render", "export-premiere"])
     v.add_argument("--final", action="store_true", help="최종 화질(기본은 720p 프리뷰)")
     v.add_argument("--plan-only", action="store_true", help="ffmpeg 명령만 보여 주고 실행하지 않음")
     v.add_argument("--force", action="store_true", help="검증·프리뷰 게이트 무시(테스트용)")
@@ -134,6 +135,8 @@ def main(argv=None):
                 res = video.build_timing(rid)
             elif a.action == "check":
                 res = video.check_edit(rid, json.loads((video.vdir(rid) / "edit.json").read_text(encoding="utf-8")))
+            elif a.action == "export-premiere":
+                res = premiere_export.export(rid)
             else:
                 res = video.render(rid, "final" if a.final else "preview", a.plan_only, a.force)
         elif a.cmd == "qa":

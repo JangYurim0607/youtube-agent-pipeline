@@ -16,6 +16,7 @@ runs/<run_id>/              실행 하나의 모든 산출물 (단계 번호 = �
   06_validation.json 05_plan.md report.json trace.jsonl            ← 코드가 쓴다
   05_thumbnails/ prompt.json thumb_vN.png thumb_vN.json            ← 코드가 쓴다 (thumbnail)
   07_video/ script.json(에이전트) timing.json subs.* voice.wav edit.json output/
+    output/premiere_vN/ + premiere_vN.zip  ← 프리미어 프로용 프로젝트 내보내기 (선택, video export-premiere)
   db/<테이블>.json                                                   ← db export
 db/schema.sql               Supabase 테이블과 뷰
 clips/                      원본 클립. 읽기 전용
