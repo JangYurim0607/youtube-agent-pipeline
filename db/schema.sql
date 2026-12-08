@@ -1,6 +1,12 @@
 -- Supabase(PostgreSQL) 스키마. 기획안 13장 「데이터베이스 설계」와 같은 테이블이다.
 -- 세 플랫폼 데이터를 같은 테이블에 넣고 platform 열로 나눈다.
 -- Supabase 대시보드 > SQL Editor 에 붙여 넣어 한 번 실행한다.
+--
+-- 상태 메모(2026-12-08): 12/4 지도교수 피드백 + 장유림 확인 — 당장은 유튜브·빌리빌리가
+-- 이 공용 DB를 함께 쓰지 않고 각자 자기 Supabase를 따로 쓰기로 함. 유튜브 쪽 결제/크레딧
+-- 전용 스키마는 web/supabase/credit_schema.sql 로 별도 관리. 이 공용 스키마(기획안 13장)는
+-- 지금 당장 적용하지 않음 — 빌리빌리→유튜브 "해외 트렌드 소재 카드" 공유처럼 플랫폼 간
+-- 데이터를 실제로 합쳐야 할 필요가 생기면 그때 다시 검토.
 
 create table if not exists raw_snapshots (
   id            text primary key,              -- <run_id>:<platform>
