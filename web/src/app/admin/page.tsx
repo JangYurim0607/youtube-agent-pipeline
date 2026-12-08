@@ -6,6 +6,12 @@ import ByokForm from "./ByokForm";
 // docs/admin_page_requirements.md 의 4개 요구사항을 이 페이지가 담는다:
 // 1) 사용자별 크레딧 사용 로그  2) 긴급 생성중지 버튼
 // 3) 장애 시 BYOK 폴백 입력    4) 대시보드(사용 내역)
+//
+// 매 요청마다 최신 상태(중지 여부·사용 로그)를 보여줘야 하는 페이지라
+// 정적으로 미리 만들어 둘 수 없다. Next.js 16 Cache Components 에서
+// 이런 "매번 새로 렌더링해야 하는 페이지"는 명시적으로 꺼야 한다.
+export const instant = false;
+
 export default async function AdminPage() {
   const [usageLog, stopped, realDb] = await Promise.all([
     getUsageLog(),
