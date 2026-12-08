@@ -22,6 +22,13 @@ const FAQS = [
 // YouTube 상세(후속) 페이지 — 장유림 담당 (12/4 회의 결정).
 // 실제 서비스가 하는 일: 업로드된 소스를 분석해 자르고 이어 붙이는 "영상 편집"이다.
 // (12/4 피드백: "영상 생성"이 아니라 "영상 편집"이 맞는 표현 — 썸네일만 이미지 "생성".)
+//
+// getPricingTiers() 가 실 Supabase 연결 시 DB 를 조회하는데, Next.js 16
+// Cache Components 가 이걸 uncached 데이터로 보고 prerender 를 막는 경우가
+// 있다(admin 페이지와 같은 원인). 요금제는 매번 최신값이어야 하므로 블로킹
+// 라우트로 명시한다.
+export const instant = false;
+
 export default async function YouTubePage() {
   const tiers = await getPricingTiers();
 
