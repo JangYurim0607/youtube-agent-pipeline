@@ -1,6 +1,6 @@
 # AGENTS.md: YouTube 쇼츠 에이전트 파이프라인
 
-이 저장소는 YouTube 게임 쇼츠(기본은 로블록스)를 수집, 정규화, 점수화, 분석, 기획안, 검증, 영상 생성, 성과 기록 순서로 만든다. 기획안의 에이전트 6개와 코드의 대응은 `docs/architecture.md`에 있다.
+이 저장소는 YouTube 게임 쇼츠(기본은 로블록스)를 수집, 정규화, 점수화, 분석, 기획안, 검증, 영상 편집, 성과 기록 순서로 만든다. (업로드된 소스를 자르고 이어 붙이는 편집이며, 새 영상을 생성하지 않는다 — 12/4 지도교수 피드백.) 기획안의 에이전트 6개와 코드의 대응은 `docs/architecture.md`에 있다.
 작업 절차는 `.claude/skills/youtube-pipeline/SKILL.md`, 편집 절차는 `.claude/skills/video-edit/SKILL.md`를 따른다.
 
 ## 프로젝트 구조

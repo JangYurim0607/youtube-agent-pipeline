@@ -15,7 +15,7 @@
 | 5 기획안 | plan-writer가 쓰고, 규칙 검사 코드와 plan-validator가 검토. 썸네일은 이미지 생성 API | `validate`, `review`, `thumbnail` | Claude, OpenAI Images API, FFmpeg | `05_plan.json`, `05_thumbnails/` / plans, thumbnails |
 | 6 성과 기록 | 코드가 기록하고, performance-analyst가 해석 | `perf` | YouTube Data API v3 | `performance/` / uploads, performance, score_weights |
 
-영상 생성은 기획안에 "추후 논의"로 적혀 있었지만, YouTube 파트에서는 이미 단계별로 구현해 돌리고 있다: script-writer(대본)가 `script.json`을 쓰면 코드(`video timing`)가 자막·음성 길이를 맞춰 `edit.draft.json`을 만들고, **video-producer**가 실제 프레임을 보고 crop_x·전환을 제안(`video shot-frames`로 프레임 추출 → `_producer_notes`로 제안 남김)하고, 사람이 `edit.json`으로 승인하면 코드(`video render`)가 프리뷰·최종을 렌더하고 qa-reviewer가 검수한다. 컷 리듬·크롭 최종값·음악 선택은 모두 사람이 정한다.
+영상 편집(업로드된 소스를 자르고 이어 붙이는 것 — 새로 생성하지 않음)은 기획안에 "추후 논의"로 적혀 있었지만, YouTube 파트에서는 이미 단계별로 구현해 돌리고 있다: script-writer(대본)가 `script.json`을 쓰면 코드(`video timing`)가 자막·음성 길이를 맞춰 `edit.draft.json`을 만들고, **video-producer**가 실제 프레임을 보고 crop_x·전환을 제안(`video shot-frames`로 프레임 추출 → `_producer_notes`로 제안 남김)하고, 사람이 `edit.json`으로 승인하면 코드(`video render`)가 프리뷰·최종을 렌더하고 qa-reviewer가 검수한다. 컷 리듬·크롭 최종값·음악 선택은 모두 사람이 정한다.
 
 ## 1-1. Human-in-the-loop(승인 지점 모아 보기)
 
