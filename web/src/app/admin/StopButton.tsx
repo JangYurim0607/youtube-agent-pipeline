@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-export default function StopButton() {
-  const [stopped, setStopped] = useState(false);
+export default function StopButton({ initialStopped = false }: { initialStopped?: boolean }) {
+  const [stopped, setStopped] = useState(initialStopped);
   const [loading, setLoading] = useState(false);
 
   async function toggle() {

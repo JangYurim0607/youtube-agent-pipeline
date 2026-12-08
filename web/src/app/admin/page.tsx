@@ -1,4 +1,4 @@
-import { MOCK_USAGE_LOG } from "@/lib/mock-data";
+import { getServiceStopped, getUsageLog, isUsingRealDb } from "@/lib/db";
 import StopButton from "./StopButton";
 import ByokForm from "./ByokForm";
 
@@ -6,16 +6,32 @@ import ByokForm from "./ByokForm";
 // docs/admin_page_requirements.md 의 4개 요구사항을 이 페이지가 담는다:
 // 1) 사용자별 크레딧 사용 로그  2) 긴급 생성중지 버튼
 // 3) 장애 시 BYOK 폴백 입력    4) 대시보드(사용 내역)
-export default function AdminPage() {
-  const totalCredits = MOCK_USAGE_LOG.reduce((sum, e) => sum + e.creditsUsed, 0);
+export default async function AdminPage() {
+  const [usageLog, stopped, realDb] = await Promise.all([
+    getUsageLog(),
+    getServiceStopped(),
+    Promise.resolve(isUsingRealDb()),
+  ]);
+  const totalCredits = usageLog.reduce((sum, e) => sum + e.creditsUsed, 0);
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-12 space-y-10">
-      <header>
-        <h1 className="text-2xl font-bold">Admin</h1>
-        <p className="text-sm text-neutral-500">
-          지금은 전부 목(mock) 데이터입니다 — 실제 Supabase 연동 전 UI/흐름 초안.
-        </p>
+      <header className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Admin</h1>
+          <p className="text-sm text-neutral-500">
+            {realDb
+              ? "Supabase에 연결됨 — 실 데이터입니다."
+              : "SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY 미설정 — 목(mock) 데이터입니다."}
+          </p>
+        </div>
+        <span
+          className={`text-xs rounded-full px-3 py-1 ${
+            realDb ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"
+          }`}
+        >
+          {realDb ? "LIVE" : "MOCK"}
+        </span>
       </header>
 
       <section className="rounded-lg border p-5">
@@ -23,13 +39,14 @@ export default function AdminPage() {
         <p className="text-sm text-neutral-600 mb-3">
           서비스 장애가 감지되면 이 버튼으로 전체 생성 요청을 즉시 멈춥니다.
         </p>
-        <StopButton />
+        <StopButton initialStopped={stopped} />
       </section>
 
       <section className="rounded-lg border p-5">
         <h2 className="font-semibold mb-2">BYOK 폴백 (장애 시 자기 API 키 사용)</h2>
         <p className="text-sm text-neutral-600 mb-3">
           서비스 장애 중에도 사용자가 자기 API 키를 넣으면 계속 쓸 수 있게 합니다.
+          (아직 저장은 안 함 — 암호화 저장 설계 전 단계)
         </p>
         <ByokForm />
       </section>
@@ -46,7 +63,7 @@ export default function AdminPage() {
             </tr>
           </thead>
           <tbody>
-            {MOCK_USAGE_LOG.map((e) => (
+            {usageLog.map((e) => (
               <tr key={e.id} className="border-b">
                 <td className="py-2">{e.userName}</td>
                 <td className="py-2">{e.action}</td>
