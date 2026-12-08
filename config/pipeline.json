@@ -116,11 +116,12 @@
     "_comment": "Supabase(PostgreSQL). 스키마는 db/schema.sql. push 는 .env 의 SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY 사용"
   },
   "voice": {
-    "provider": "none",
+    "provider": "elevenlabs",
     "elevenlabs": {
-      "voice_id": "",
-      "model_id": "eleven_multilingual_v2"
+      "voice_id": "h5eZa8VFAq0EQ8E81dfL",
+      "model_id": "eleven_multilingual_v2",
+      "voice_name": "Yong Gyu - Calm Korean Male Narrator"
     },
-    "_comment": "provider none = 문장 길이로 추정(voice/<id>.wav 없이 진행). elevenlabs = python -m yt_pipeline voice 로 ElevenLabs TTS 생성(.env 의 ELEVENLABS_API_KEY, 호출마다 과금 — 사람 승인 후, --yes 없이는 드라이런). voice_id 는 elevenlabs.io/app/voice-library 에서 고른다(한국어 지원 보이스로)."
+    "_comment": "provider none = 문장 길이로 추정(voice/<id>.wav 없이 진행). elevenlabs = python -m yt_pipeline voice 로 ElevenLabs TTS 생성(.env 의 ELEVENLABS_API_KEY, 호출마다 과금 — 사람 승인 후, --yes 없이는 드라이런). voice_id 는 2026-12-08 유림님이 elevenlabs.io/app/voice-library 에서 직접 고른 한국어 내레이션 보이스(Yong Gyu)."
   }
 }
