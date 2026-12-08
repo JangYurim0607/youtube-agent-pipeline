@@ -4,7 +4,7 @@ import json
 import sys
 
 from . import (analyze, collect, db, gates, normalize, performance, premiere_export, qa, report, score,
-               style_signals, thumbnail, validate, video)
+               style_signals, thumbnail, tts, validate, video)
 from .common import FILES, latest_run_id, new_run_id, run_dir
 
 STAGES = [("raw", "1 수집", "collect"), ("normalized", "2 정규화", "normalize"), ("scores", "3 점수화", "score"),
@@ -74,6 +74,12 @@ def main(argv=None):
     rp = add("report", help="YouTubeReport 생성")
     rp.add_argument("--intent", default="make_video")
 
+    tv = add("voice", help="7 보조 · 내레이션 TTS (ElevenLabs) — script.json 각 줄을 voice/<id>.wav 로 생성")
+    tv.add_argument("--voice-id", help="ElevenLabs 보이스 ID (없으면 config/pipeline.json voice.elevenlabs.voice_id)")
+    tv.add_argument("--model-id", help="기본 eleven_multilingual_v2")
+    tv.add_argument("--yes", action="store_true", help="실제로 API 를 호출(과금) — 없으면 글자 수만 보여주는 드라이런")
+    tv.add_argument("--force", action="store_true", help="이미 있는 wav 도 다시 생성")
+
     th = add("thumbnail", help="5 썸네일 이미지 (기획안 에이전트 도구)")
     th.add_argument("--background", help="문구를 얹을 이미지 경로 (없으면 설정의 provider 사용)")
     th.add_argument("--force", action="store_true", help="검증 전에도 실행(테스트용)")
@@ -129,6 +135,8 @@ def main(argv=None):
             res = gates.pending(_rid(a))
         elif a.cmd == "report":
             res = report.build(_rid(a), a.intent)
+        elif a.cmd == "voice":
+            res = tts.generate(_rid(a), a.voice_id, a.model_id, a.yes, a.force)
         elif a.cmd == "thumbnail":
             res = thumbnail.run(_rid(a), a.background, a.force)
         elif a.cmd == "db":

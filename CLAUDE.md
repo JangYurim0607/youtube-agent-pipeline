@@ -6,6 +6,7 @@
 - 편집만: `/video-edit` 스킬
 - 진행 상황: `python -m yt_pipeline status`
 - 썸네일: `python -m yt_pipeline thumbnail`
+- 내레이션 TTS(ElevenLabs, 12/4 피드백): `python -m yt_pipeline voice --voice-id ID` (글자 수만 보여주는 드라이런) → `--yes` 로 실제 생성(과금)
 - 유행 스타일 신호(템포·자막·음악·TTS·썸네일, 선택): `python -m yt_pipeline style --path FILE`
 - DB 저장: `python -m yt_pipeline db export` / `db push`
 - 지금 뭘 승인해야 하는지(HITL): `python -m yt_pipeline gates`
