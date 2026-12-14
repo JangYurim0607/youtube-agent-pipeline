@@ -180,7 +180,7 @@ def _edit_draft(run_id: str, caps: List[Dict], total: float, has_voice: bool) ->
     for i, g in enumerate(groups):
         end = groups[i + 1]["start"] if i < len(groups) - 1 else total
         timeline.append({"clip": "clips/%s.mp4" % g["shot"], "in": 0.0, "out": round(end - g["start"], 3),
-                         "crop_x": 0.5, "transition": "cut", "captions": g["captions"]})
+                         "crop_x": 0.5, "transition": "cut", "speed": 1.0, "captions": g["captions"]})
     try:
         plan_id = read_stage(run_id, "plan").get("plan_id")
     except FileNotFoundError:
@@ -189,7 +189,8 @@ def _edit_draft(run_id: str, caps: List[Dict], total: float, has_voice: bool) ->
     out = {"plan_id": plan_id, "output": {"size": vcfg["final"]["size"], "fps": vcfg["final"]["fps"]},
            "timeline": timeline, "captions": rel(d / "subs.ass"),
            "voice": rel(d / "voice.wav") if has_voice else None, "clip_audio": 0.0,
-           "bgm": None, "_note": "clip 의 in/out 을 실제 장면에 맞춰 고친다. out−in 합계가 timing 의 total 과 같아야 한다. "
+           "bgm": None, "_note": "clip 의 in/out 을 실제 장면에 맞춰 고친다. (out−in)/speed 합계가 timing 의 total 과 같아야 한다. "
+                                 "speed(0.5~2.0, 기본 1.0)로 샷별 배속을 조절할 수 있다 — 값은 사람이 정한다. "
                                  "BGM 은 {\"file\":\"audio/xxx.mp3\",\"volume\":0.25,\"fade_out\":1.0,\"duck\":true} 형식, 출처는 CREDITS.txt"}
     style_note = _style_tempo_note(run_id, timeline)
     if style_note:
@@ -282,7 +283,11 @@ def check_edit(run_id: str, edit: Dict) -> Dict:
             errors.append("[%d] crop_x 는 0~1" % i)
         if s.get("transition", "cut") not in ("cut", "fadein"):
             errors.append("[%d] transition 은 cut 또는 fadein" % i)
-        total += b - a
+        sp = s.get("speed", 1.0)
+        if not isinstance(sp, (int, float)) or not 0.5 <= float(sp) <= 2.0:
+            errors.append("[%d] speed 는 0.5~2.0 (FFmpeg atempo 단일 필터 범위, 이 밖은 체인이 필요해 막아 둠)" % i)
+            continue
+        total += (b - a) / float(sp)
     for k in ("captions", "voice"):
         if edit.get(k) and not (ROOT / edit[k]).exists():
             errors.append("%s 파일 없음: %s" % (k, edit[k]))
@@ -319,7 +324,7 @@ def build_command(run_id: str, edit: Dict, kind: str, out_path: Path) -> List[st
     W, H = (int(x) for x in spec["size"].split("x"))
     fps = spec["fps"]
     tl = edit["timeline"]
-    total = sum(s["out"] - s["in"] for s in tl)
+    total = sum((s["out"] - s["in"]) / float(s.get("speed", 1.0) or 1.0) for s in tl)
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
     for s in tl:
         cmd += ["-ss", "%.3f" % s["in"], "-to", "%.3f" % s["out"], "-i", str(ROOT / s["clip"])]
@@ -327,8 +332,9 @@ def build_command(run_id: str, edit: Dict, kind: str, out_path: Path) -> List[st
     f, vl = [], []
     for i, s in enumerate(tl):
         cx = float(s.get("crop_x", 0.5))
+        sp = float(s.get("speed", 1.0) or 1.0)
         chain = ("[%d:v]scale=%d:%d:force_original_aspect_ratio=increase,crop=%d:%d:(iw-%d)*%.3f:(ih-%d)/2,"
-                 "setsar=1,fps=%d,format=yuv420p,setpts=PTS-STARTPTS" % (i, W, H, W, H, W, cx, H, fps))
+                 "setsar=1,fps=%d,format=yuv420p,setpts=(PTS-STARTPTS)/%.4f" % (i, W, H, W, H, W, cx, H, fps, sp))
         if s.get("transition") == "fadein":
             chain += ",fade=t=in:st=0:d=0.25"
         f.append(chain + "[v%d]" % i)
@@ -352,8 +358,15 @@ def build_command(run_id: str, edit: Dict, kind: str, out_path: Path) -> List[st
     ca = float(edit.get("clip_audio", 0) or 0)
     if ca > 0:
         if all(ff.probe(str(ROOT / s["clip"]))["has_audio"] for s in tl):
+            ca_labels = []
+            for i, s in enumerate(tl):
+                sp = float(s.get("speed", 1.0) or 1.0)
+                # atempo 는 setpts 와 짝 맞춰 음정 유지한 채 속도만 바꿈(0.5~2.0 범위는 check_edit 에서 이미 검사)
+                chain = "atempo=%.4f" % sp if sp != 1.0 else "anull"
+                f.append("[%d:a]%s[cas%d]" % (i, chain, i))
+                ca_labels.append("[cas%d]" % i)
             f.append("%sconcat=n=%d:v=0:a=1,aresample=48000,aformat=channel_layouts=stereo,volume=%.2f[ac]"
-                     % ("".join("[%d:a]" % i for i in range(n)), n, ca))
+                     % ("".join(ca_labels), n, ca))
             alabels.append("[ac]")
     bgm = edit.get("bgm")
     if bgm:

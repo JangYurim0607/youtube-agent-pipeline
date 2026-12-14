@@ -10,7 +10,7 @@ import uuid
 
 import pytest
 
-from yt_pipeline import analyze, collect, gates, normalize, performance, premiere_export, qa, score, style_signals, validate, video
+from yt_pipeline import analyze, collect, ff, gates, normalize, performance, premiere_export, qa, score, style_signals, validate, video
 from yt_pipeline.common import ROOT, RUNS_DIR, load_config, read_json, run_dir, write_json
 from yt_pipeline.plan_rules import check_analysis, check_plan, find_predictions, resolve_ref
 
@@ -221,6 +221,44 @@ def test_video_render_and_qa(rid, tmp_path):
         assert qa.run(rid, f["output"])["failed"] == []
         # 다시 렌더하면 덮어쓰지 않고 버전이 올라간다
         assert video.render(rid, "preview")["output"].endswith("preview_v2.mp4")
+    finally:
+        if created:
+            clip.unlink()
+
+
+@pytest.mark.skipif(not HAS_FF, reason="ffmpeg 없음")
+def test_edit_speed_field(rid, tmp_path):
+    """speed(0.5~2.0, 기본 1.0)로 샷별 배속을 조절해도 길이 계산·렌더가 맞는지 확인한다."""
+    _data(rid)
+    vd = video.vdir(rid)
+    clip = ROOT / "clips" / "pytest_speed_shot.mp4"
+    created = not clip.exists()
+    if created:
+        clip.parent.mkdir(exist_ok=True)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=6",
+                        "-f", "lavfi", "-i", "sine=f=300:d=6", "-shortest",
+                        "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", str(clip)], check=True)
+    try:
+        edit = {"plan_id": "pytest-speed", "output": {"size": "1080x1920", "fps": 30},
+                "timeline": [{"clip": "clips/pytest_speed_shot.mp4", "in": 0.0, "out": 2.0,
+                              "crop_x": 0.5, "transition": "cut", "speed": 1.0},
+                             {"clip": "clips/pytest_speed_shot.mp4", "in": 2.0, "out": 4.0,
+                              "crop_x": 0.5, "transition": "cut", "speed": 2.0}],
+                "captions": None, "voice": None, "clip_audio": 1.0, "bgm": None}
+        # 2.0초(배속1.0) + 2.0초/2.0(배속2.0) = 3.0초
+        chk = video.check_edit(rid, edit)
+        assert chk["passed"], chk["errors"]
+        assert chk["expected_duration"] == pytest.approx(3.0, abs=0.01)
+
+        bad = copy.deepcopy(edit)
+        bad["timeline"][0]["speed"] = 3.0  # atempo 단일 필터 범위(0.5~2.0) 밖
+        assert not video.check_edit(rid, bad)["passed"]
+
+        write_json(vd / "edit.json", edit)
+        r = video.render(rid, "preview", force=True)  # 기획안 승인 게이트는 이 테스트의 관심사가 아님(speed 계산만 본다)
+        assert r["output"].endswith(".mp4"), r
+        dur = ff.probe(str(ROOT / r["output"]))["duration"]
+        assert dur == pytest.approx(3.0, abs=0.5)
     finally:
         if created:
             clip.unlink()

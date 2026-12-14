@@ -112,19 +112,25 @@ def _audio_clipitem(tag: str, filename: str, dur_f: int, fps: int) -> str:
     )
 
 
-def build_fcpxml(edit: Dict, fps: int, out_w: int, out_h: int) -> Tuple[str, List[Path], List[Path]]:
-    """XML 문자열과, 번들에 복사해야 할 (클립 파일들, 오디오 파일들) 경로 목록을 돌려준다."""
+def build_fcpxml(edit: Dict, fps: int, out_w: int, out_h: int) -> Tuple[str, List[Path], List[Path], List[str]]:
+    """XML 문자열, 번들에 복사해야 할 (클립 파일들, 오디오 파일들) 경로 목록, speed 안내 문구 목록을 돌려준다."""
     tl = edit.get("timeline") or []
     if not tl:
         raise PremiereExportError("edit.json 의 timeline 이 비어 있습니다")
 
     clip_files: List[Path] = []
-    v_items, t = [], 0
+    v_items, t, speed_notes = [], 0, []
     for i, seg in enumerate(tl):
-        xml, _ = _video_clipitem(i, seg, t, fps, out_w, out_h)
+        xml, name = _video_clipitem(i, seg, t, fps, out_w, out_h)
         v_items.append(xml)
         clip_files.append(ROOT / seg["clip"])
         t += _fr(seg["out"], fps) - _fr(seg["in"], fps)
+        sp = float(seg.get("speed", 1.0) or 1.0)
+        if sp != 1.0:
+            # FCP7 XML 의 timeRemap/speed 키프레임은 Premiere 버전마다 다르게 깨질 위험이 커서(이
+            # 환경엔 Premiere 가 없어 확인 불가) 여기선 원본 속도로 내보내고, 사람이 Premiere 의
+            # Clip Speed/Duration(우클릭)에서 아래 %를 직접 입력하도록 README 에 적어 둔다.
+            speed_notes.append("%s: %d%% (edit.json speed=%.2f)" % (name, round(sp * 100), sp))
     total_f = t
 
     audio_files: List[Path] = []
@@ -152,7 +158,7 @@ def build_fcpxml(edit: Dict, fps: int, out_w: int, out_h: int) -> Tuple[str, Lis
         % (escape(edit.get("plan_id") or "yt_shorts"), total_f, _rate_xml(fps), out_w, out_h, _rate_xml(fps),
            "".join(v_items), "".join(a_tracks))
     )
-    return xml, clip_files, audio_files
+    return xml, clip_files, audio_files, speed_notes
 
 
 def export(run_id: str) -> Dict:
@@ -164,7 +170,7 @@ def export(run_id: str) -> Dict:
     out_w, out_h = (int(x) for x in edit["output"]["size"].split("x"))
     fps = edit["output"]["fps"]
 
-    xml, clip_files, audio_files = build_fcpxml(edit, fps, out_w, out_h)
+    xml, clip_files, audio_files, speed_notes = build_fcpxml(edit, fps, out_w, out_h)
 
     out_dir = d / "output"
     out_dir.mkdir(exist_ok=True)
@@ -194,6 +200,11 @@ def export(run_id: str) -> Dict:
         "5. BGM 볼륨·더킹은 FFmpeg 체인에만 있던 자동 처리라 여기선 빠졌다 — 직접 믹싱.\n"
         % v
     )
+    if speed_notes:
+        readme += (
+            "6. speed(배속)는 XML 에 안 넣었다 — 클립 우클릭 > Speed/Duration 에서 아래 %%를 직접 입력:\n   "
+            + "\n   ".join(speed_notes) + "\n"
+        )
     (bundle / "README.txt").write_text(readme, encoding="utf-8")
 
     zip_path = out_dir / ("premiere_v%d.zip" % v)

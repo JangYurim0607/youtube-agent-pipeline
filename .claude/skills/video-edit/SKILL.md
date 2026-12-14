@@ -21,8 +21,8 @@ allowed-tools: Read, Write, Edit, Bash(python -m yt_pipeline video *), Bash(pyth
   "plan_id": "yt-…",
   "output": {"size": "1080x1920", "fps": 30},
   "timeline": [
-    {"clip": "clips/shot_01.mp4", "in": 0.0, "out": 3.5, "crop_x": 0.5, "transition": "cut"},
-    {"clip": "clips/shot_02.mp4", "in": 0.8, "out": 5.0, "crop_x": 0.3, "transition": "fadein"}
+    {"clip": "clips/shot_01.mp4", "in": 0.0, "out": 3.5, "crop_x": 0.5, "transition": "cut", "speed": 1.0},
+    {"clip": "clips/shot_02.mp4", "in": 0.8, "out": 5.0, "crop_x": 0.3, "transition": "fadein", "speed": 1.3}
   ],
   "captions": "runs/<id>/07_video/subs.ass",
   "voice": "runs/<id>/07_video/voice.wav",
@@ -30,11 +30,12 @@ allowed-tools: Read, Write, Edit, Bash(python -m yt_pipeline video *), Bash(pyth
   "bgm": {"file": "audio/bgm.mp3", "volume": 0.25, "fade_out": 1.0, "duck": true}
 }
 ```
-- `in`/`out`: 초 단위(타임코드). "중간쯤" 같은 말 대신 `shot_03 의 1.2~4.0초` 처럼 정한다.
+- `in`/`out`: 초 단위(타임코드), 원본 클립 기준(배속 적용 전). "중간쯤" 같은 말 대신 `shot_03 의 1.2~4.0초` 처럼 정한다.
 - `crop_x`: 가로 클립을 세로로 자를 때 가로 위치(0=왼쪽, 0.5=가운데, 1=오른쪽). 인물·캐릭터가 중앙에 오게 샷마다 정한다.
 - `transition`: `cut` 또는 `fadein`(0.25초).
+- `speed`: 샷별 배속(0.5~2.0, 기본 1.0). FFmpeg `atempo` 가 음정을 유지한 채 소리 속도까지 같이 바꿔 주는 단일 필터 범위라 이 밖은 막아 둔다. 화면에 나온 길이는 `(out−in)/speed`.
 - `clip_audio`: 게임 원래 소리 볼륨(0~1). 모든 클립에 오디오가 있어야 적용.
-- 타임라인 합계(out−in)는 `timing.json` 의 total 과 ±0.5초 안이어야 한다(`video check` 가 확인).
+- 타임라인 합계(Σ(out−in)/speed)는 `timing.json` 의 total 과 ±0.5초 안이어야 한다(`video check` 가 확인).
 - BGM 은 `CREDITS.txt` 에 파일명·곡명·작곡가·라이선스가 있어야 렌더된다.
 
 ## 수정은 값 하나씩
@@ -42,11 +43,15 @@ allowed-tools: Read, Write, Edit, Bash(python -m yt_pipeline video *), Bash(pyth
 | 요청 예 | 바꿀 곳 |
 |---|---|
 | "shot_02 시작을 0.5초 늦춰줘" | timeline[1].in (+0.5) 과 out (+0.5, 길이 유지) |
+| "shot_02 배속 1.3배로" | timeline[1].speed (1.0 → 1.3) |
+| "shot_03 컷 길이 2.5초로 줄여줘" | timeline[2].out−in 이 2.5초가 되게 in/out 조정 (speed 는 그대로) |
 | "자막 위치만 60px 위로" | config/pipeline.json `video.subtitle.margin_v` +60 → `video timing` 다시 |
 | "이 문장 앞에 쉼 넣어줘" | script.json 해당 줄 `pause` → `video timing` → 타임라인 길이 재조정 |
 | "내레이션 단어가 빠졌어" | 그 문장 voice wav 만 다시 만들기 → `video timing` |
 | "BGM 줄여줘" | bgm.volume (0.25 → 0.18) |
 | "세로로 다시, 인물 중앙" | 샷마다 crop_x 정하고 샷별 프레임을 한 장씩 보여 준 뒤 승인받고 렌더 |
+
+프리미어 프로에서 직접 컷마다 속도를 눈으로 보며 조정하고 싶으면(아래 7번), `edit.json` 의 `speed` 는 XML 에 반영되지 않는다 — 내보낸 README 에 클립별 "몇 %로 맞출지" 숫자가 적혀 있으니 Premiere 의 클립 우클릭 → Speed/Duration 에 그 값을 직접 입력한다.
 
 `timing.json` 은 자동 생성 파일이라 직접 고치지 않는다.
 
@@ -63,3 +68,4 @@ FAIL 이면 edit.json 을 고쳐 `_v2` 로 다시 렌더하고 재검수한다.
 - **컷 편집** (클립을 처음 모았을 때): "clips/ 의 모든 클립을 ffprobe 로 점검해 표로 보여줘. 정지 구간과 깨진 프레임을 찾아 잘라낼 구간을 edit.json 으로 제안해줘. 렌더는 하지 마."
 - **자막** (내레이션이 있을 때): "script.json 의 대사를 timing 에 맞춰 자막으로 만들어줘. 한 줄 16자 이내, 최대 2줄. 하단 중앙에 넣고 3초와 10초 지점 프레임을 뽑아 가독성을 확인해줘."
 - **세로 버전**: "output/final_v1.mp4 를 1080×1920 으로 다시 만들어줘. 인물이 중앙에 오도록 샷마다 crop_x 를 정하고, 샷별 프레임을 한 장씩 보여준 뒤 승인받고 렌더해줘."
+- **배속 조절**: "shot_02 를 1.3배속으로 올려줘" / "컷 리듬 초안은 자동으로 만들되, 최종 배속·컷 길이는 내가 샷별로 하나씩 정할게 — 프리뷰 먼저 보여줘."
